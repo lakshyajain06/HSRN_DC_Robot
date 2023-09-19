@@ -1,0 +1,193 @@
+<html>
+    <style>
+        .button {
+            margin:4px;
+            padding:4px;
+            display: inline-block;
+            border: 2px solid chocolate;
+        }
+        .button:hover {
+            margin:4px;
+            padding:4px;
+            display: inline-block;
+            border: 2px solid chocolate;
+            background-color:chocolate;
+            color: white;
+            cursor: pointer;
+        }
+        #help, #content, #controls {
+    	    margin:10px;
+    	    padding:10px;
+        }
+    </style>
+    <head>
+        <script src="https://corelink.hpc.nyu.edu/client/browser/corelink.browser.lib.js"></script> <!-- this is the library-->
+    </head>
+<body>
+    <div id='controls'>
+    <div id='dock' class='button'>Dock</div>
+    <div id='undock' class='button'>Restart</div>
+    </div>
+    <div id='content'></div>
+    <div id='help'> 2 Options to control:<br>
+	1. Use up down, left, right keys to move the robot, d to dock and s to start<br>
+	2. Hold your phone in landscape in front of you  and tilt it left and right to turn, told forward and backward to go forward or backward<br>
+    </div>
+    <video id="video" autoplay muted></video>
+
+<script>
+const workspace = 'Holodeck'
+const protocol = 'udp'
+const config = { username: 'Testuser2', password: 'Testpassword', host:'corelink.hpc.nyu.edu', port:'20012' }
+const datatype = ['robot']
+const typeSender = 'robotControl'
+const typeRecevier = ['robotVideo']
+
+const options = { frequency: 1, referenceFrame: 'device' };
+const sensor = new RelativeOrientationSensor(options);
+
+function quat2euler(quat) {
+
+  const q0 = quat[0];
+  const q1 = quat[1];
+  const q2 = quat[2];
+  const q3 = quat[3];
+
+  const Rx = Math.atan2(2 * (q0 * q1 + q2 * q3), 1 - (2 * (q1 * q1 + q2 * q2)));
+  const Ry = Math.asin(2 * (q0 * q2 - q3 * q1));
+  const Rz = Math.atan2(2 * (q0 * q3 + q1 * q2), 1 - (2  * (q2 * q2 + q3 * q3)));
+
+  const euler = [Math.round(Rx * (180 / Math.PI)), Math.round(Ry * (180 / Math.PI)), Math.round(Rz * (180 / Math.PI))];
+
+  return(euler);
+};
+
+
+
+
+let left = 0
+let right = 0
+
+const video = document.getElementById('video')
+const mediaSource = new MediaSource()
+video.src = URL.createObjectURL(mediaSource)
+// eslint-disable-next-line no-unused-vars
+let sourcebuffer
+
+var content = document.getElementById("content");
+
+// helper function to convert buffer to string
+function ab2str(buf) {
+  return String.fromCharCode.apply(null, new Uint8Array(buf))
+}
+
+// helper function to convert string to buffer
+function str2ab(str) {
+  const buf = new ArrayBuffer(str.length) // 2 bytes for each char
+  const bufView = new Uint8Array(buf)
+  for (let i = 0; i < str.length; i += 1) {
+    bufView[i] = str.charCodeAt(i)
+  }
+  return buf
+}
+
+async function run() {
+    sourceBuffer = mediaSource.addSourceBuffer('video/webm;codecs=vp9')
+
+    await corelink.connect({ username: config.username, password: config.password }, { ControlIP: config.host, ControlPort: config.port }).catch((e) => console.log(e))
+
+    const sender = await corelink.createSender({
+        workspace, protocol, type: typeSender,
+    }).catch((e) => console.log(e))
+
+    await corelink.createReceiver({
+      workspace, protocol, type: typeRecevier, echo: true, alert: true,
+    }).catch((err) => { console.log(err) })
+
+    corelink.on('receiver', async (data) => {
+        await corelink.subscribe({ streamIDs: [data.streamID] }).catch((err) => { console.log(err) })
+    })
+
+    corelink.on('data', (streamID, data) => { sourceBuffer.appendBuffer(data) })
+    
+    window.addEventListener("keyup", function(event) {
+        console.log(event.keyCode)
+        content.innerHTML =`Keycode: ${event.keyCode}`
+        switch (event.keyCode) {
+            case 68:
+                corelink.send(sender, str2ab(JSON.stringify({ left, right, dock: true })))
+                break
+            case 82:
+                corelink.send(sender, str2ab(JSON.stringify({ left, right, undock: true })))
+                break
+            case 38:
+                if ( (left !== 400) && ( right !== 400)) {
+                    left += 40
+                    right += 40
+                }
+                content.innerHTML =`Faster: ${left}, ${right}`
+                // corelink.send(sender, str2ab(JSON.stringify({ left, right })))
+                break
+            case 40:
+                if ( (left !== -400) && ( right !== -400)) {
+                    left -= 40
+                    right -= 40
+                }
+                content.innerHTML =`Slower: ${left}, ${right}`
+                // corelink.send(sender, str2ab(JSON.stringify({ left, right })))
+                break
+            case 37:
+                if ( (left !== 400) && ( right !== -400)) {
+                    left -= 10
+                    right += 10
+                }
+                content.innerHTML =`Left: ${left}, ${right}`
+                // corelink.send(sender, str2ab(JSON.stringify({ left, right })))
+                break
+            case 39:
+                if ( (left !== -400) && ( right !== 400)) {
+                    left += 10
+                    right -= 10
+                }
+                content.innerHTML =`Right: ${left}, ${right}`
+                // corelink.send(sender, str2ab(JSON.stringify({ left, right })))
+                break
+        }
+    });
+sensor.addEventListener('reading', () => {
+  const euler = quat2euler(sensor.quaternion)
+  xAxis = Math.abs(euler[1])
+  if(xAxis<10) speed = 400
+  if (xAxis >=10 && xAxis <=40) speed = Math.round(-13.333333 * xAxis + 533.333333)
+  if (xAxis >40 && xAxis <50) speed = 0
+  if (xAxis >=50 && xAxis <=80) speed = Math.round(- 13.333333 * xAxis + 666.66666666)
+  if (xAxis >80) xAxis = -400
+  
+  speed = speed.toFixed(2)
+  
+  content.innerHTML =`Sensor:<br>${euler[0]}<br>${euler[1]}<br>${euler[2]}<br> ${xAxis}<br>Speed: ${speed}`
+  corelink.send(sender, str2ab(JSON.stringify({ speed, speed })))
+
+  
+  // model is a Three.js object instantiated elsewhere.
+  //model.quaternion.fromArray(sensor.quaternion).inverse();
+});
+sensor.addEventListener('error', error => {
+  if (event.error.name == 'NotReadableError') {
+    console.log("Sensor is not available.");
+  }
+});
+sensor.start();
+
+    setInterval(() => {
+      content.innerHTML =`Timeout: ${left}, ${right}`
+      corelink.send(sender, str2ab(JSON.stringify({ left, right })))
+    }, 100)
+}
+
+mediaSource.addEventListener('sourceopen', run)
+    
+</script>
+
+</body>
+</html>
