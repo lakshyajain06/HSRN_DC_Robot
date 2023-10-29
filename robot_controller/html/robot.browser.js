@@ -1,14 +1,14 @@
 /* eslint-disable */
-let document
+// let document
 console.log('Starting robot CoreLink setup.')
 document.getElementById('startdiv').style.visibility = 'visible'
 
 let networkname = null
 const token = ''
 const config = {}
-config.username = ''
-config.password = ''
-config.host = ''
+config.username = 'Testuser'
+config.password = 'Testpassword'
+config.host = 'corelink.hpc.nyu.edu'
 config.port = 20012
 let connected = false
 let tryCorelink = false
@@ -32,10 +32,15 @@ const constraints = window.constraints = {
   video: true,
 }
 
-if (localStorage.getItem('server') == null) { localStorage.setItem('server', '') }
-if (localStorage.getItem('port') == null) { localStorage.setItem('port', '20011') }
+if (localStorage.getItem('server') == null) { localStorage.setItem('server', 'corelink.hpc.nyu.edu') }
+localStorage.setItem('server', 'corelink.hpc.nyu.edu')
+console.log("localStorage server: ", localStorage.getItem('server'))
+if (localStorage.getItem('port') == null) { localStorage.setItem('port', '20012') }
+localStorage.setItem('port', '20012')
 if (localStorage.getItem('username') == null) { localStorage.setItem('username', '') }
+localStorage.setItem('username', 'Testuser')
 if (localStorage.getItem('password') == null) { localStorage.setItem('password', '') }
+localStorage.setItem('password', 'Testpassword')
 if (localStorage.getItem('token') == null) { localStorage.setItem('token', '') }
 document.getElementById('server').setAttribute('value', localStorage.getItem('server'))
 document.getElementById('port').setAttribute('value', localStorage.getItem('port'))
@@ -112,16 +117,20 @@ async function ready() {
   console.log('ready')
   document.getElementById('readydiv').style.visibility = 'visible'
   // send the login information to the robot controller
-  console.log(await fetch('login', {
-    method: 'POST',
-    cache: 'no-cache',
-    headers: {
-      server: localStorage.getItem('server'),
-      port: localStorage.getItem('port'),
-      username: localStorage.getItem('username'),
-      password: localStorage.getItem('password'),
-    },
-  }))
+  // console.log(await fetch('login', {
+  //   method: 'POST',
+  //   cache: 'no-cache',
+  //   headers: {
+  //     // server: localStorage.getItem('server'),
+  //     // port: localStorage.getItem('port'),
+  //     // username: localStorage.getItem('username'),
+  //     // password: localStorage.getItem('password'),
+  //     server: 'corelink.hpc.nyu.edu',
+  //     port: 20012,
+  //     username: 'Testuser',
+  //     password: 'Testpassword',
+  //   },
+  // }))
   await corelink.createReceiver({
     workspace, protocol, type: datatype, echo: true, alert: true,
   }).catch((err) => { console.log(err) })
@@ -131,6 +140,7 @@ async function ready() {
     await corelink.subscribe({ streamIDs: [data.streamID] }).catch((err) => { console.log(err) })
   })
 
+  
   corelink.on('data', (streamID, data) => {
     const { left, right } = JSON.parse(data)
     const { dock } = JSON.parse(data)
@@ -215,16 +225,33 @@ async function setup() {
   }
 }
 
-async function disconnect() {
-  clean()
-  tryCorelink = false
-  await fetch('disconnect')
-}
+// async function disconnect() {
+//   clean()
+//   tryCorelink = false
+//   await fetch('disconnect')
+// }
+
+// async function poweroff() {
+//   console.log("hello")
+//   clean()
+//   await fetch('poweroff')
+// }
 
 async function poweroff() {
-  clean()
-  await fetch('poweroff')
+  console.log("powered off")
+  clean();
+  await fetch('poweroff');
 }
+
+async function disconnect() {
+  console.log("disconnected")
+  // Implement the disconnect function as needed
+}
+
+// Add event listeners to the buttons
+document.getElementById('poweroffButton').addEventListener('click', poweroff);
+document.getElementById('disconnectButton').addEventListener('click', disconnect);
+
 
 async function connect() {
   clean()
@@ -267,6 +294,7 @@ setup()
 
 async function robotStatus() {
   statusData = await (await fetch('status')).json()
+  // console.log("I'm here.")
   if (statusData.status == 'use') {
     if (document.getElementById('readydiv').style.visibility == 'visible') {
       console.log('Robot now in use.')

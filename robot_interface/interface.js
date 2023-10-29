@@ -5,7 +5,7 @@ const corelink = require('../../../clients/javascript/corelink.lib')
 
 const workspace = 'Holodeck'
 const protocol = 'udp'
-const credentials = { username: 'Testuser2', password: 'Testpassword' }
+const credentials = { username: 'Testuser', password: 'Testpassword' }
 const typeSender = 'robotControl'
 const typeRecevier = ['robotVideo']
 
@@ -20,7 +20,14 @@ let sourcebuffer
 
 console.log('hello')
 
+const config = {}
+config.username = 'Testuser'
+config.password = 'Testpassword'
+config.host = 'corelink.hpc.nyu.edu'
+config.port = 20012
+
 const run = async () => {
+  console.log("Called run function.")
   sourceBuffer = mediaSource.addSourceBuffer('video/webm;codecs=vp9')
 
   console.log('in async')
@@ -94,4 +101,5 @@ const run = async () => {
   }
 }
 
-mediaSource.addEventListener('sourceopen', run)
+// mediaSource.addEventListener('sourceopen', run)
+run()
