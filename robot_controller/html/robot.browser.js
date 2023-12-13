@@ -117,20 +117,20 @@ async function ready() {
   console.log('ready')
   document.getElementById('readydiv').style.visibility = 'visible'
   // send the login information to the robot controller
-  // console.log(await fetch('login', {
-  //   method: 'POST',
-  //   cache: 'no-cache',
-  //   headers: {
-  //     // server: localStorage.getItem('server'),
-  //     // port: localStorage.getItem('port'),
-  //     // username: localStorage.getItem('username'),
-  //     // password: localStorage.getItem('password'),
-  //     server: 'corelink.hpc.nyu.edu',
-  //     port: 20012,
-  //     username: 'Testuser',
-  //     password: 'Testpassword',
-  //   },
-  // }))
+  console.log(await fetch('login', {
+    method: 'POST',
+    cache: 'no-cache',
+    headers: {
+      // server: localStorage.getItem('server'),
+      // port: localStorage.getItem('port'),
+      // username: localStorage.getItem('username'),
+      // password: localStorage.getItem('password'),
+      server: 'corelink.hpc.nyu.edu',
+      port: 20012,
+      username: 'Testuser',
+      password: 'Testpassword',
+    },
+  }))
   await corelink.createReceiver({
     workspace, protocol, type: datatype, echo: true, alert: true,
   }).catch((err) => { console.log(err) })
@@ -225,27 +225,16 @@ async function setup() {
   }
 }
 
-// async function disconnect() {
-//   clean()
-//   tryCorelink = false
-//   await fetch('disconnect')
-// }
-
-// async function poweroff() {
-//   console.log("hello")
-//   clean()
-//   await fetch('poweroff')
-// }
-
-async function poweroff() {
-  console.log("powered off")
-  clean();
-  await fetch('poweroff');
+async function disconnect() {
+  clean()
+  tryCorelink = false
+  await fetch('disconnect')
 }
 
-async function disconnect() {
-  console.log("disconnected")
-  // Implement the disconnect function as needed
+async function poweroff() {
+  console.log("hello")
+  clean()
+  await fetch('poweroff')
 }
 
 // Add event listeners to the buttons

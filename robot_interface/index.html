@@ -93,7 +93,6 @@ function str2ab(str) {
 
 async function run() {
     sourceBuffer = mediaSource.addSourceBuffer('video/webm;codecs=vp9')
-
     await corelink.connect({ username: config.username, password: config.password }, { ControlIP: config.host, ControlPort: config.port }).catch((e) => console.log(e))
 
     const sender = await corelink.createSender({
@@ -114,13 +113,18 @@ async function run() {
         console.log(event.keyCode)
         content.innerHTML =`Keycode: ${event.keyCode}`
         switch (event.keyCode) {
-            case 68:
+            case 68:    // d
                 corelink.send(sender, str2ab(JSON.stringify({ left, right, dock: true })))
                 break
-            case 82:
+            case 82:    // r
                 corelink.send(sender, str2ab(JSON.stringify({ left, right, undock: true })))
                 break
-            case 38:
+            case 83:    // s
+                left = 0
+                right = 0
+                content.innerHTML =`Faster: ${left}, ${right}`
+                break
+            case 38:    // ArrowUp
                 if ( (left !== 400) && ( right !== 400)) {
                     left += 40
                     right += 40
@@ -128,7 +132,7 @@ async function run() {
                 content.innerHTML =`Faster: ${left}, ${right}`
                 // corelink.send(sender, str2ab(JSON.stringify({ left, right })))
                 break
-            case 40:
+            case 40:    // ArrowDown
                 if ( (left !== -400) && ( right !== -400)) {
                     left -= 40
                     right -= 40
@@ -136,7 +140,7 @@ async function run() {
                 content.innerHTML =`Slower: ${left}, ${right}`
                 // corelink.send(sender, str2ab(JSON.stringify({ left, right })))
                 break
-            case 37:
+            case 37:    // ArrowLeft
                 if ( (left !== 400) && ( right !== -400)) {
                     left -= 10
                     right += 10
@@ -144,7 +148,7 @@ async function run() {
                 content.innerHTML =`Left: ${left}, ${right}`
                 // corelink.send(sender, str2ab(JSON.stringify({ left, right })))
                 break
-            case 39:
+            case 39:    // ArrowRight
                 if ( (left !== -400) && ( right !== 400)) {
                     left += 10
                     right -= 10

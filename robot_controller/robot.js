@@ -6,14 +6,15 @@ const http = require('http')
 const staticFileServer = require('node-static')
 const csv = require('csv-string')
 const { exec } = require('child_process')
-const control = require('../../../clients/javascript/corelink.lib')
+const control = require('./corelink.lib.js')
+const cors = require('cors');
 
 process.chdir(__dirname)
 
 const workspace = 'Holodeck'
 const protocol = 'udp'
 let credentials = {}
-const config = { ControlPort: 20010 }
+const config = { ControlPort: 20012 }
 const datatype = ['robotControl']
 const options = {}
 let networks = []
@@ -31,6 +32,7 @@ let dock = 'dock'
 let precisionTime = process.hrtime.bigint()
 
 function driveRobot() {
+  robot.full()
   if (process.hrtime.bigint() - precisionTime > 130000000) {
     left = 0
     right = 0
@@ -40,17 +42,21 @@ function driveRobot() {
   if (left < leftSpeed) leftSpeed += (Math.round((left - leftSpeed) / 2) > -1 ? -1 : Math.round((left - leftSpeed) / 2))
   if (right > rightSpeed) rightSpeed += (Math.round((right - rightSpeed) / 2) < 1 ? 1 : Math.round((right - rightSpeed) / 2))
   if (right < rightSpeed) rightSpeed += (Math.round((right - rightSpeed) / 2) > -1 ? -1 : Math.round((right - rightSpeed) / 2))
-  // console.log(left, leftSpeed, right, rightSpeed)
+  console.log(left, leftSpeed, right, rightSpeed)
+  // console.log(dock)
   // if (dock !== 'dock') robot.driveSpeed(leftSpeed, rightSpeed)
+  robot.driveSpeed(leftSpeed, rightSpeed)
   setTimeout(driveRobot, 100)
 }
 
-setTimeout(driveRobot, 2000)
+// setTimeout(driveRobot, 2000)
 
 const robotConnected = async (robotHandle) => {
   console.log('Robot connected')
   robot = robotHandle
-  const robotReadyrobotReady = true
+  robot.full()
+  // console.log(robot)
+  const robotReady = true
   status.status = 'ready'
   driveRobot()
 }
@@ -61,7 +67,36 @@ create.serial = {
   baudRate: 57600, dataBits: 8, parity: 'none', stopBits: 1, flowControl: 0,
 }
 console.log('Connecting to Robot.')
-create.open('/dev/ttyUSB0', robotConnected)
+const SerialPort = require('serialport');
+const { rootCertificates } = require('tls')
+
+SerialPort.list()
+  .then(ports => {
+    console.log("Available Serial Ports:");
+    ports.forEach((port, index) => {
+      console.log(`${index + 1}. ${port.path}`);
+    });
+
+    // Ask the user to choose a port
+    const readline = require('readline').createInterface({
+      input: process.stdin,
+      output: process.stdout
+    });
+
+    readline.question('Choose a serial port (enter the number): ', choice => {
+      const chosenPort = ports[parseInt(choice) - 1];
+      if (chosenPort) {
+        create.open(`${chosenPort.path}`, robotConnected)
+      } else {
+        console.log('Invalid choice. Exiting...');
+      }
+      readline.close();
+    });
+  })
+  .catch(err => {
+    console.error(err);
+  });
+
 
 /**
  * Executes a shell command and return it as a Promise.
@@ -96,6 +131,7 @@ const run = async () => {
     }).catch((err) => { console.log(err) })
 
     control.on('receiver', async (data) => {
+      console.log("IN RECEIVER")
       console.log('new stream', data.streamID)
       await control.subscribe({ streamIDs: [data.streamID] }).catch((err) => { console.log(err) })
       status.user = data.user
@@ -103,14 +139,21 @@ const run = async () => {
     })
 
     control.on('data', (streamID, data) => {
+      // console.log("IN DATA ")
       precisionTime = process.hrtime.bigint()
       const decodedData = JSON.parse(data)
       left = decodedData.left
       right = decodedData.right
       dock = decodedData.dock
       if (typeof dock !== 'undefined') {
-        if (dock === 'dock') robot.autoDock()
-        if (dock === 'undock') robot.safe()
+        if (dock === 'dock') {
+          console.log("Robot is docked")
+          robot.autoDock()
+        }
+        if (dock === 'undock') {
+          console.log("Robot is undocked")
+          robot.safe()
+        }
       }
       console.log('data', left, right, dock)
     })
@@ -123,92 +166,104 @@ const fileServer = new staticFileServer.Server('./html')
 
 const httpServer = http.createServer(options, async (req, res) => {
   // console.log(`New Request... ${req.connection.remoteAddress} ${req.method} ${req.url}`)
-  switch (req.url) {
-    case '/networks':
-      networks = ''
-      networks = await execCommand('nmcli -g in-use,ssid,rate -c no device wifi list').catch((e) => {
-        console.log(`error: ${e}`)
-        process.exit()
-      })
-      if (typeof networks === 'undefined') networks = []
-      else {
-        console.log('networks', networks)
-        networks = csv.parse(networks, ':')
-        console.log(networks)
-      }
+  cors()(req, res, async () => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, PATCH, DELETE');
+    res.setHeader('Access-Control-Allow-Headers', 'X-Requested-With,content-type');
+    res.setHeader('Access-Control-Allow-Credentials', true);
 
-      res.writeHead(200)
-      res.end(JSON.stringify(networks))
-      return
-    case '/connect':
-      console.log('Connecting to network:', req.headers.networkname)
-      try {
-        await execCommand(`nmcli device wifi connect ${req.headers.networkname} password ${req.headers.networkpassword}`)
+    switch (req.url) {
+      case '/networks':
+        networks = ''
+        networks = await execCommand('nmcli -g in-use,ssid,rate -c no device wifi list').catch((e) => {
+          console.log(`error: ${e}`)
+          process.exit()
+        })
+        if (typeof networks === 'undefined') networks = []
+        else {
+          console.log('networks', networks)
+          networks = csv.parse(networks, ':')
+          console.log(networks)
+        }
+
+        res.writeHead(200)
+        res.end(JSON.stringify(networks))
+        return
+      case '/connect':
+        console.log('Connecting to network:', req.headers.networkname)
+        try {
+          await execCommand(`nmcli device wifi connect ${req.headers.networkname} password ${req.headers.networkpassword}`)
+          res.writeHead(200)
+          res.end('ok.')
+        } catch (e) {
+          console.log(`error: ${e}`)
+          res.writeHead(200)
+          res.end(e)
+        }
+        break
+      case '/disconnect':
+        disconnect = await execCommand('iwgetid -r')
+        console.log('Disconnecting network:', disconnect)
+        try {
+          await execCommand(`nmcli con down id ${disconnect}`)
+          res.writeHead(200)
+          res.end('ok.')
+        } catch (e) {
+          console.log(`error: ${e}`)
+          res.writeHead(200)
+          res.end(e)
+        }
+        break
+      case '/poweroff':
+        console.log('Poweroff.')
+        try {
+          await execCommand('poweroff')
+          res.writeHead(200)
+          res.end('ok.')
+        } catch (e) {
+          console.log(`error: ${e}`)
+          res.writeHead(200)
+          res.end(e)
+        }
+        break
+      case '/login':
+        console.log('corelinkReady', corelinkReady)
+        if (!corelinkReady) {
+          console.log('Connecting to Corelink')
+          credentials = { username: 'Testuser', password: 'Testpassword' }
+          config.ControlIP = 'corelink.hpc.nyu.edu'
+          // credentials = { username: req.headers.username, password: req.headers.password }
+          // config.ControlIP = req.headers.server
+          console.log('credentials', credentials)
+          console.log('config', config)
+          // if (robotReady)
+          run()
+        }
         res.writeHead(200)
         res.end('ok.')
-      } catch (e) {
-        console.log(`error: ${e}`)
+        break
+      case '/status':
         res.writeHead(200)
-        res.end(e)
-      }
-      break
-    case '/disconnect':
-      disconnect = await execCommand('iwgetid -r')
-      console.log('Disconnecting network:', disconnect)
-      try {
-        await execCommand(`nmcli con down id ${disconnect}`)
-        res.writeHead(200)
-        res.end('ok.')
-      } catch (e) {
-        console.log(`error: ${e}`)
-        res.writeHead(200)
-        res.end(e)
-      }
-      break
-    case '/poweroff':
-      console.log('Poweroff.')
-      try {
-        await execCommand('poweroff')
-        res.writeHead(200)
-        res.end('ok.')
-      } catch (e) {
-        console.log(`error: ${e}`)
-        res.writeHead(200)
-        res.end(e)
-      }
-      break
-    case '/login':
-      console.log('corelinkReady', corelinkReady)
-      if (!corelinkReady) {
-        console.log('Connecting to Corelink')
-        credentials = { username: req.headers.username, password: req.headers.password }
-        config.ControlIP = req.headers.server
-        console.log('credentials', credentials)
-        console.log('config', config)
-        // if (robotReady)
-        run()
-      }
-      res.writeHead(200)
-      res.end('ok.')
-      break
-    case '/status':
-      res.writeHead(200)
-      res.end(JSON.stringify(status))
-      break
-    case '/':
-    case '/index.html':
-      fileServer.serveFile('/index.html', 200, {}, req, res)
-      return
-    case '/style.css':
-    case '/robot.browser.js':
-    case '/poweroff.png':
-    case '/settings.png':
-      fileServer.serveFile(req.url, 200, {}, req, res)
-      return
-    default:
-      res.writeHead(404, { 'Content-Type': 'text/plain' })
-      res.end('404 - file not found')
-  }
+        res.end(JSON.stringify(status))
+        break
+      case '/':
+      case '/index.html':
+        fileServer.serveFile('/index.html', 200, {}, req, res)
+        return
+      case '/style.css':
+      case '/robot.browser.js':
+      case '/poweroff.png':
+      case '/settings.png':
+        fileServer.serveFile(req.url, 200, {}, req, res)
+        return
+      default:
+        res.writeHead(404, { 'Content-Type': 'text/plain' })
+        res.end('404 - file not found')
+    }
+  });
 })
+
 console.log('Trying to bind 80.')
-httpServer.listen(80)
+httpServer.listen(80, () => {
+  console.log(`Server is running on localhost 80`);
+});
