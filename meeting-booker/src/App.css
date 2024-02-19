@@ -2,28 +2,6 @@
   text-align: center;
 }
 
-.maindiv {
-  .button {
-      margin:4px;
-      padding:4px;
-      display: inline-block;
-      border: 2px solid chocolate;
-  }
-  .button:hover {
-      margin:4px;
-      padding:4px;
-      display: inline-block;
-      border: 2px solid chocolate;
-      background-color:chocolate;
-      color: white;
-      cursor: pointer;
-  }
-  #help, #content, #controls {
-    margin:10px;
-    padding:10px;
-  }
-}
-
 .App-logo {
   height: 40vmin;
   pointer-events: none;
