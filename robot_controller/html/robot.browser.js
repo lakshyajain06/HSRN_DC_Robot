@@ -8,7 +8,7 @@ const token = ''
 const config = {}
 config.username = 'Testuser'
 config.password = 'Testpassword'
-config.host = 'corelink.hpc.nyu.edu'
+config.host = '127.0.0.1'
 config.port = 20012
 let connected = false
 let tryCorelink = false
@@ -32,8 +32,8 @@ const constraints = window.constraints = {
   video: true,
 }
 
-if (localStorage.getItem('server') == null) { localStorage.setItem('server', 'corelink.hpc.nyu.edu') }
-localStorage.setItem('server', 'corelink.hpc.nyu.edu')
+if (localStorage.getItem('server') == null) { localStorage.setItem('server', '127.0.0.1') }
+localStorage.setItem('server', '127.0.0.1')
 console.log("localStorage server: ", localStorage.getItem('server'))
 if (localStorage.getItem('port') == null) { localStorage.setItem('port', '20012') }
 localStorage.setItem('port', '20012')
@@ -97,6 +97,7 @@ async function initVideo() {
     mediaRecorder.ondataavailable = (data) => {
       data.data.arrayBuffer().then((buffer) => {
         corelink.send(senderid, buffer)
+        console.log("BUFFER:", buffer)
       })
     }
     mediaRecorder.start(50)
@@ -125,7 +126,7 @@ async function ready() {
       // port: localStorage.getItem('port'),
       // username: localStorage.getItem('username'),
       // password: localStorage.getItem('password'),
-      server: 'corelink.hpc.nyu.edu',
+      server: '127.0.0.1',
       port: 20012,
       username: 'Testuser',
       password: 'Testpassword',
@@ -134,6 +135,8 @@ async function ready() {
   await corelink.createReceiver({
     workspace, protocol, type: datatype, echo: true, alert: true,
   }).catch((err) => { console.log(err) })
+
+  console.log("RECEIVER (BROWSER) TESTING:", workspace, protocol, datatype)
 
   corelink.on('receiver', async (data) => {
     console.log('new stream', data.streamID)
@@ -160,7 +163,7 @@ async function tryLogin() {
   try {
     console.log('Trying to log in')
     tryCorelink = true
-    corelink.connect({ username: localStorage.getItem('username'), password: localStorage.getItem('password') }, { ControlPort: localStorage.getItem('port'), ControlIP: localStorage.getItem('server') })
+    corelink.connect({ username: 'Testuser', password: 'Testpassword' }, { ControlPort: 20012, ControlIP: '127.0.0.1' })
       .catch((e, b) => {
         console.log('This is an Error', e, b)
         login()

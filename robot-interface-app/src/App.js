@@ -7,7 +7,7 @@ import { Joystick } from 'react-joystick-component';
 
 const workspace = 'Holodeck'
 const protocol = 'udp'
-const config = { username: 'Testuser', password: 'Testpassword', host:'corelink.hpc.nyu.edu', port:'20012' }
+const config = { username: 'Testuser', password: 'Testpassword', host:'127.0.0.1', port:'20012' }
 // const datatype = ['robot']
 const typeSender = 'robotControl'
 const typeRecevier = ['robotVideo']
@@ -45,6 +45,15 @@ function str2ab(str) {
   }
   return buf
 }
+
+
+
+// const mediaSource = new MediaSource();
+// console.log(corelink)
+// const video = document.getElementById('video');
+// console.log(video);
+// video.src = URL.createObjectURL(mediaSource);
+// console.log(video.src)
 
 
 function App() {
@@ -161,9 +170,9 @@ function App() {
 
 
   async function run() {
-    let sourceBuffer = mediaSource.addSourceBuffer('video/webm;codecs=vp9')
+    console.log("RUN CALLED")
     await corelink.connect({ username: config.username, password: config.password }, { ControlIP: config.host, ControlPort: config.port }).catch((e) => console.log(e))
-
+    console.log("SENDER (INTERFACE) TESTING:", workspace, protocol, typeSender)
     const sender = await corelink.createSender({
         workspace, protocol, type: typeSender,
     }).catch((e) => console.log(e))
@@ -171,12 +180,88 @@ function App() {
     await corelink.createReceiver({
       workspace, protocol, type: typeRecevier, echo: true, alert: true,
     }).catch((err) => { console.log(err) })
-
+    console.log("RECEIVER (INTERFACE) TESTING:", workspace, protocol, typeRecevier)
     corelink.on('receiver', async (data) => {
         await corelink.subscribe({ streamIDs: [data.streamID] }).catch((err) => { console.log(err) })
     })
 
-    corelink.on('data', (streamID, data) => { sourceBuffer.appendBuffer(data) })
+    // corelink.on('data', (streamID, data) => { 
+    //   console.log("DATA RECEIVED: ", data);
+      
+    //   // Function to load a buffer into the sourceBuffer
+    //   const loadBuffer = (buffer) => {
+    //     return new Promise((resolve, reject) => {
+    //       // This ensures the function won't add multiple event listeners to the sourceBuffer.
+    //       // It removes the event listener once the update ends.
+    //       const onUpdateEnd = () => {
+    //         sourceBuffer.removeEventListener('updateend', onUpdateEnd);
+    //         resolve(); // Resolve the promise when the update ends
+    //       };
+    
+    //       sourceBuffer.addEventListener('updateend', onUpdateEnd);
+    //       sourceBuffer.addEventListener('error', reject); // Add error handling
+    
+    //       try {
+    //         sourceBuffer.appendBuffer(buffer); // Attempt to append the buffer
+    //       } catch (e) {
+    //         sourceBuffer.removeEventListener('updateend', onUpdateEnd); // Clean up on failure
+    //         reject(e); // Reject the promise if appending fails
+    //       }
+    //     });
+    //   };
+    
+    //   // Now actually use the loadBuffer function to append the data
+    //   loadBuffer(data).then(() => {
+    //     console.log("Buffer successfully appended to the sourceBuffer");
+    //   }).catch((error) => {
+    //     console.error("Error appending buffer to the sourceBuffer:", error);
+    //   });
+    // });
+
+    // const codec = 'video/webm;codecs=vp9';
+    let sourceBuffer = mediaSource.addSourceBuffer('video/webm;codecs=vp9')
+    let updateBuffer = [];
+
+    const emptyFrame = new ArrayBuffer(500)
+    sourceBuffer.appendBuffer(emptyFrame);
+    // let firstUpdate = true
+    // if (MediaSource.isTypeSupported(codec)) {
+    //   mediaSource = new MediaSource();
+    //   console.log(mediaSource.readyState); // closed
+    //   video.src = URL.createObjectURL(mediaSource);
+    //   mediaSource.addEventListener("sourceopen", sourceOpen);
+    //   } else {
+    //     console.error("Unsupported MIME type or codec: ", codec);
+    //   }
+    // } 
+    
+
+    // async function sourceOpen() {
+    //   console.log(this.readyState); // open
+    //   sourceBuffer = mediaSource.addSourceBuffer(codec);
+    //   video.play();
+    //   appendVideoFrames();
+    // }
+
+    corelink.on('data', (streamID, data) => { 
+      console.log("DATA RECEIVED: ", data)
+      
+      if (updateBuffer.length < 100) {
+        updateBuffer.push(data);
+      }
+      console.log("CURRENT BUFFER: ", updateBuffer)
+    })
+    
+    sourceBuffer.addEventListener('updateend', () => {
+      if (updateBuffer.length > 0 && !sourceBuffer.updating) {
+        sourceBuffer.appendBuffer(updateBuffer.shift());
+      } else {
+        sourceBuffer.appendBuffer(emptyFrame);
+      }
+      console.log("DATA FROM BUFFER:", emptyFrame)
+    });
+    
+
 
     setInterval(() => {
       console.log("sent:", input.current)

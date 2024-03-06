@@ -136,7 +136,7 @@ control.connect = async (IP, port, caPath = null) => (new Promise(async (resolve
   }
 
   control.client.onerror = (e) => {
-    console.log('Connection Error:', e)
+    console.log('Connection Errorr:', e)
     reject()
   }
 

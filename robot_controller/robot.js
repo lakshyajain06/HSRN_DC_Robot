@@ -130,6 +130,9 @@ const run = async () => {
       workspace, protocol, type: datatype, echo: true, alert: true,
     }).catch((err) => { console.log(err) })
 
+
+    console.log("RECEIVER (ROBOT) TESTING:", workspace, protocol, datatype)
+    
     control.on('receiver', async (data) => {
       console.log("IN RECEIVER")
       console.log('new stream', data.streamID)
@@ -139,6 +142,8 @@ const run = async () => {
     })
 
     control.on('data', (streamID, data) => {
+      status.status = 'use'
+      console.log("Received data: ", data)
       // console.log("IN DATA ")
       precisionTime = process.hrtime.bigint()
       const decodedData = JSON.parse(data)
@@ -162,7 +167,10 @@ const run = async () => {
   } else console.log('Corelink not connected.')
 }
 
-const fileServer = new staticFileServer.Server('./html')
+// const fileServer = new staticFileServer.Server('./html')
+const fileServer = new staticFileServer.Server('./html', {
+  cache: 0 // Disables caching by setting the Cache-Control header to no-cache
+});
 
 const httpServer = http.createServer(options, async (req, res) => {
   // console.log(`New Request... ${req.connection.remoteAddress} ${req.method} ${req.url}`)
@@ -231,7 +239,7 @@ const httpServer = http.createServer(options, async (req, res) => {
         if (!corelinkReady) {
           console.log('Connecting to Corelink')
           credentials = { username: 'Testuser', password: 'Testpassword' }
-          config.ControlIP = 'corelink.hpc.nyu.edu'
+          config.ControlIP = '127.0.0.1'
           // credentials = { username: req.headers.username, password: req.headers.password }
           // config.ControlIP = req.headers.server
           console.log('credentials', credentials)
