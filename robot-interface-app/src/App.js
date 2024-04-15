@@ -1,11 +1,12 @@
 import './App.css';
-import ControllerPage from './pages/ControllerPage';
-import SignInPage from './pages/SignInPage'; 
 import {useState} from 'react';
 import React from 'react';
+import ControllerPage from './pages/ControllerPage';
+import SignInPage from './pages/SignInPage'; 
+import SignUpPage from './pages/SignUpPage';
 
 function App() {
-  const [currentPage, setCurrentPage] = useState('sign-in');
+  const [currentPage, setCurrentPage] = useState('signin');
   
   const handlePageChange = (page) => {
     setCurrentPage(page);
@@ -15,6 +16,8 @@ function App() {
     switch(currentPage) {
       case 'controller':
         return <ControllerPage/>
+      case 'signin':
+        return <SignInPage handlePageChange = {handlePageChange}/>
       default:
         return <SignInPage handlePageChange = {handlePageChange}/>
     }

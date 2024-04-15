@@ -1,5 +1,4 @@
 import React from 'react';
-import ControllerPage from './ControllerPage';
 import corelink from "../corelink.lib"
 import "../App.css"
 import Avatar from '@mui/material/Avatar';
@@ -33,26 +32,13 @@ function Copyright(props) {
   );
 }
 
-// function ErrorMessage( {showError, errorText} ) {
-//   return (
-//     <div>
-//       {showError && (
-//         {errorText}
-//       )}
-//     </div>
-//   );
-// }
-
-// TODO remove, this demo shouldn't need to reset the theme.
-
 const defaultTheme = createTheme();
 
-export default function SignInPage( { handlePageChange }) {
+export default function SignInPage({ handlePageChange }) {
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState("");
   const vertical = 'top';
   const horizontal = 'center';
-  let showError = false;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -60,7 +46,6 @@ export default function SignInPage( { handlePageChange }) {
     console.log(data.entries())
     for (const field of data.entries()) {
       const [fieldname, fieldvalue] = field;
-      console.log("FIELDVALUE", fieldvalue);
       if (fieldvalue == "") {
         console.log("NULL FIELD VALUE")
         setError('Field values can not be null.')
@@ -68,11 +53,6 @@ export default function SignInPage( { handlePageChange }) {
         return
       }
     }
-    console.log("LOGIN:", {
-      username : data.get('username'),
-      password : data.get('password'),
-      host : data.get('host'),
-    });
     let credentials = {
       username : data.get('username'),
       password : data.get('password'),
@@ -85,10 +65,13 @@ export default function SignInPage( { handlePageChange }) {
       await corelink.connect(credentials, configs);
       handlePageChange('controller');
     } catch (error) {
-      setError('Error logging in. Please check your credentials.');
+      if (error.currentTarget instanceof WebSocket) {
+        setError('Error logging in: Invalid host.')
+      }
+      else {
+        setError('Error logging in: Please check your credentials.');
+      }
       setOpen(true);
-      console.log("ERROR logging in:", error);
-      // await corelink.disconnect();
     }
     return;
   };
@@ -127,6 +110,9 @@ export default function SignInPage( { handlePageChange }) {
             alignItems: 'center',
           }}
         >
+          <Typography component="h1" variant="h4">
+            Data Center Robot
+          </Typography>
           <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
             <LockOutlinedIcon />
           </Avatar>
@@ -164,10 +150,6 @@ export default function SignInPage( { handlePageChange }) {
               id="Host"
               autoComplete="current-host"
             />
-            <FormControlLabel
-              control={<Checkbox value="remember" color="primary" />}
-              label="Remember me"
-            />
             <Button
               type="submit"
               fullWidth
@@ -176,18 +158,6 @@ export default function SignInPage( { handlePageChange }) {
             >
               Sign In
             </Button>
-            <Grid container>
-              <Grid item xs>
-                <Link href="#" variant="body2">
-                  Forgot password?
-                </Link>
-              </Grid>
-              <Grid item>
-                <Link href="#" variant="body2">
-                  {"Don't have an account? Sign Up"}
-                </Link>
-              </Grid>
-            </Grid>
             <Snackbar
               anchorOrigin = {{vertical, horizontal}}
               open={open}
@@ -198,7 +168,6 @@ export default function SignInPage( { handlePageChange }) {
             />
           </Box>
         </Box>
-        <Copyright sx={{ mt: 8, mb: 4 }} />
       </Container>
     </ThemeProvider>
   );
