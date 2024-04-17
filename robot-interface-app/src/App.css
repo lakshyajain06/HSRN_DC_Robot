@@ -2,6 +2,22 @@
   text-align: center;
 }
 
+.sign-in-page {
+  text-align: center;
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  -ms-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+}
+
+.sign-in-form {
+  display: inline-block;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: left;
+}
+
 .maindiv {
   .button {
       margin:4px;
