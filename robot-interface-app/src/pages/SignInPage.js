@@ -18,7 +18,6 @@ import Snackbar from '@mui/material/Snackbar';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
 
-console.log(corelink)
 function Copyright(props) {
   return (
     <Typography variant="body2" color="text.secondary" align="center" {...props}>
@@ -34,7 +33,7 @@ function Copyright(props) {
 
 const defaultTheme = createTheme();
 
-export default function SignInPage({ handlePageChange }) {
+export default function SignInPage({ handlePageChange, connection, updateConnection }) {
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState("");
   const vertical = 'top';
@@ -43,7 +42,6 @@ export default function SignInPage({ handlePageChange }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    console.log(data.entries())
     for (const field of data.entries()) {
       const [fieldname, fieldvalue] = field;
       if (fieldvalue == "") {
@@ -63,6 +61,8 @@ export default function SignInPage({ handlePageChange }) {
     }
     try {
       await corelink.connect(credentials, configs);
+      let updatedUser = {'user' : data.get('username')}
+      updateConnection(updatedUser)
       handlePageChange('controller');
     } catch (error) {
       if (error.currentTarget instanceof WebSocket) {
