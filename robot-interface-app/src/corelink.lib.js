@@ -102,6 +102,39 @@ const corelink = {};
   control.client = null
   control.ID = 0
 
+  // control.SignInRequest = async (data) => {
+  //   await control.connect('127.0.0.1', 10012);
+  //   if (debug) console.log('request', data)
+  //   // eslint-disable-next-line no-shadow
+  //   return (new Promise(async (resolve, reject) => {
+  //     const wdata = data
+  //     wdata.ID = control.ID
+  //     control.ID += 1
+  //     let retries = 5
+  //     control.client.addEventListener('message', async (content) => { // it should be data instead of message (Abhishek Khanna), Rob : please review
+  //       const parsed = await parseJson(content.data).catch((e) => reject(e))
+  //       console.log('parsed all', parsed)
+  //       for (let i = 0; i < parsed.length; i += 1) {
+  //         retries -= 1
+  //         if ('ID' in parsed[i] && parsed[i].ID === wdata.ID) {
+  //           delete parsed[i].ID
+  //           if (debug) console.log('parsed', parsed[i])
+  //           if ('statusCode' in parsed[i]) {
+  //             if (parsed[i].statusCode === 0) {
+  //               resolve(parsed[i])
+  //               break
+  //             } if ('message' in parsed[i]) reject(new Error(`${parsed[i].message} (${parsed[i].statusCode})`))
+  //             else reject(new Error(`Error (${parsed[i].statusCode}) with out specific message returned.`))
+  //           } reject(new Error('Status code or function not found in answer.'))
+  //         }
+  //         if (retries === 0) reject(new Error('Server did not responded with an answer.'))
+  //       }
+  //     })
+  //     control.client.send(JSON.stringify(wdata))
+  //     if (debug) console.log('request sent:', JSON.stringify(wdata))
+  //   }))
+  // }
+
   control.connect = async (IP, port) => (new Promise(async (resolve, reject) => {
     try {
       // eslint-disable-next-line no-undef
@@ -109,6 +142,9 @@ const corelink = {};
     } catch (e) {
       reject(e)
     }
+    control.client.onerror = (e) => {
+      reject(e)
+    };
     control.client.binaryType = 'arraybuffer'
 
     control.client.onopen = () => {
@@ -146,7 +182,6 @@ const corelink = {};
         if (debug) console.log('request sent:', JSON.stringify(wdata))
       }))
     }
-
 
     /**
     *Call the on function with either data or close function.

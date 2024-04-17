@@ -34,11 +34,12 @@ function Copyright(props) {
 
 const defaultTheme = createTheme();
 
-export default function SignInPage({ handlePageChange }) {
+export default function SignInPage({ handlePageChange, connection, updateConnection }) {
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState("");
   const vertical = 'top';
   const horizontal = 'center';
+  let showError = false;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -63,7 +64,9 @@ export default function SignInPage({ handlePageChange }) {
     }
     try {
       await corelink.connect(credentials, configs);
-      handlePageChange('controller');
+      let updatedUser = {'user' : data.get('username')}
+      updateConnection(updatedUser)
+      handlePageChange('landing');
     } catch (error) {
       if (error.currentTarget instanceof WebSocket) {
         setError('Error logging in: Invalid host.')
