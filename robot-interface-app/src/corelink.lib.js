@@ -109,6 +109,9 @@ const corelink = {};
     } catch (e) {
       reject(e)
     }
+    control.client.onerror = (e) => {
+      reject(e)
+    };
     control.client.binaryType = 'arraybuffer'
 
     control.client.onopen = () => {
@@ -146,7 +149,6 @@ const corelink = {};
         if (debug) console.log('request sent:', JSON.stringify(wdata))
       }))
     }
-
 
     /**
     *Call the on function with either data or close function.

@@ -3,13 +3,22 @@ import {useState} from 'react';
 import React from 'react';
 import ControllerPage from './pages/ControllerPage';
 import SignInPage from './pages/SignInPage'; 
-import SignUpPage from './pages/SignUpPage';
 
 function App() {
   const [currentPage, setCurrentPage] = useState('signin');
+  const [connection, setConnection] = useState({
+    user : '',
+  });
   
   const handlePageChange = (page) => {
     setCurrentPage(page);
+  }
+
+  const updateConnection = (newConn) => {
+    setConnection(conn => ({
+      ...conn,
+      ...newConn
+    }));
   }
 
   const renderPage = () => {
@@ -17,9 +26,9 @@ function App() {
       case 'controller':
         return <ControllerPage/>
       case 'signin':
-        return <SignInPage handlePageChange = {handlePageChange}/>
+        return <SignInPage handlePageChange={handlePageChange} connection={connection} updateConnection={updateConnection}/>
       default:
-        return <SignInPage handlePageChange = {handlePageChange}/>
+        return <SignInPage handlePageChange={handlePageChange}/>
     }
   }
   
