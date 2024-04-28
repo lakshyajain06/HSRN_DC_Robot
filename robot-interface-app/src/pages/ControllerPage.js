@@ -4,12 +4,7 @@ import {useState, useEffect, useRef} from 'react';
 import { Joystick } from 'react-joystick-component';
 
 
-const workspace = 'Holodeck'
-const protocol = 'udp'
-const config = { username: 'Testuser', password: 'Testpassword', host:'corelink.hpc.nyu.edu', port: 20012 }
-// const datatype = ['robot']
-const typeSender = 'robotControl'
-const typeRecevier = ['robotVideo']
+
 // const options = { frequency: 1, referenceFrame: 'device' };
 
 // const sensor = new window.RelativeOrientationSensor(options);
@@ -45,8 +40,14 @@ function str2ab(str) {
   return buf
 }
 
-const ControllerPage = () => {
+export default function ControllerPage ({ connection, updateConnection }) {
   let mediaSource;
+  const workspace = 'Holodeck'
+  const protocol = 'udp'
+  const config = { username: 'Testuser', password: 'Testpassword', host:'corelink.hpc.nyu.edu', port: 20012 }
+  // const datatype = ['robot']
+  const typeSender = 'robotControl'
+  const typeRecevier = ['robotVideo']
 
   useEffect(() => {
     console.log(corelink)
@@ -54,7 +55,8 @@ const ControllerPage = () => {
     mediaSource = new MediaSource();
     console.log(video);
     video.src = URL.createObjectURL(mediaSource);
-    console.log(video.src)
+    console.log(video.src);
+    console.log("WORKSPACES: ", connection.workspaces);
 
     // // Load the external script
     // Kinda wonky, better to just use a local copy 
@@ -104,7 +106,6 @@ const ControllerPage = () => {
   // When the component mounts, create an interval
   // This interval updates the input
   useEffect(() => {
-    // 
     const i = setInterval(() => {
         const SPEED_MULT = 700
         const SLOWDOWN_RATE = 0.35
@@ -268,5 +269,3 @@ const ControllerPage = () => {
     </div>
   );
 };
-
-export default ControllerPage;
