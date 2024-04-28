@@ -1,19 +1,21 @@
-import './App.css';
+import './styles/App.css';
+import ReactDOM from "react-dom/client";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import {useState} from 'react';
 import React from 'react';
 import ControllerPage from './pages/ControllerPage';
 import SignInPage from './pages/SignInPage'; 
+import LandingPage from './pages/LandingPage';
+import NoPage from './pages/NoPage';
 
 function App() {
-  const [currentPage, setCurrentPage] = useState('signin');
+  // Connection will hold relevant info that can be shared between pages. For example, on sign in page we can store the username which can be displayed in a greeting on the landing page. The workspace is also stored here (on landing page), which can be used in controller page.
   const [connection, setConnection] = useState({
-    user : '',
+    user : 'Test',
+    workspaces : [],
   });
-  
-  const handlePageChange = (page) => {
-    setCurrentPage(page);
-  }
 
+  // Function to update connection (makes changes to the attributes of connection you want to update, leaves rest the same)
   const updateConnection = (newConn) => {
     setConnection(conn => ({
       ...conn,
@@ -21,21 +23,17 @@ function App() {
     }));
   }
 
-  const renderPage = () => {
-    switch(currentPage) {
-      case 'controller':
-        return <ControllerPage/>
-      case 'signin':
-        return <SignInPage handlePageChange={handlePageChange} connection={connection} updateConnection={updateConnection}/>
-      default:
-        return <SignInPage handlePageChange={handlePageChange}/>
-    }
-  }
-  
   return (
-    <div>
-      {renderPage()}
-    </div>
+    // Routing, default page is sign in page
+    // Note: Reloading is buggy, TODO
+    <BrowserRouter>
+      <Routes>
+        <Route path = "/" element={<SignInPage connection={connection} updateConnection={updateConnection}/>} />
+        <Route path="/landing" element={<LandingPage connection={connection} updateConnection={updateConnection}/>} />
+        <Route path="/controller" element={<ControllerPage connection={connection} updateConnection={updateConnection}/>} />
+        <Route path="*" element={<NoPage />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

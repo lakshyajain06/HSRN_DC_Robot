@@ -1,6 +1,9 @@
 import React from 'react';
+import { useEffect } from 'react';
 import corelink from "../corelink.lib"
-import "../App.css"
+import "../styles/App.css"
+
+// MUI Imports
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -18,26 +21,17 @@ import Snackbar from '@mui/material/Snackbar';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
 
-function Copyright(props) {
-  return (
-    <Typography variant="body2" color="text.secondary" align="center" {...props}>
-      {'Copyright © '}
-      <Link color="inherit" href="https://mui.com/">
-        Your Website
-      </Link>{' '}
-      {new Date().getFullYear()}
-      {'.'}
-    </Typography>
-  );
-}
+import {useNavigate} from "react-router-dom"
 
 const defaultTheme = createTheme();
 
-export default function SignInPage({ handlePageChange, connection, updateConnection }) {
+export default function SignInPage({ connection, updateConnection }) {
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState("");
   const vertical = 'top';
   const horizontal = 'center';
+  const navigate = useNavigate();
+  let showError = false;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -63,8 +57,10 @@ export default function SignInPage({ handlePageChange, connection, updateConnect
       await corelink.connect(credentials, configs);
       let updatedUser = {'user' : data.get('username')}
       updateConnection(updatedUser)
-      handlePageChange('controller');
+      navigate("/landing");
+
     } catch (error) {
+      console.log("ERROR caught:", error)
       if (error.currentTarget instanceof WebSocket) {
         setError('Error logging in: Invalid host.')
       }
@@ -96,7 +92,6 @@ export default function SignInPage({ handlePageChange, connection, updateConnect
       </IconButton>
     </React.Fragment>
   );
-
 
   return (
     <ThemeProvider theme={defaultTheme}>
