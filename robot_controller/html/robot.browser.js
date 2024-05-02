@@ -9,12 +9,14 @@ const config = {}
 config.username = 'Testuser'
 config.password = 'Testpassword'
 config.host = 'corelink.hpc.nyu.edu'
+// config.host = '127.0.0.1'
 config.port = 20012
 let connected = false
 let tryCorelink = false
 let statusData = {}
 
-const workspace = 'Holodeck'
+// const workspace = 'Holodeck'
+const workspace = 'test-robot'
 const protocol = 'ws'
 const datatype = ['robotDataBus']
 
@@ -34,6 +36,9 @@ const constraints = window.constraints = {
 
 if (localStorage.getItem('server') == null) { localStorage.setItem('server', 'corelink.hpc.nyu.edu') }
 localStorage.setItem('server', 'corelink.hpc.nyu.edu')
+// if (localStorage.getItem('server') == null) { localStorage.setItem('server', '127.0.0.1') }
+// localStorage.setItem('server', '127.0.0.1')
+
 console.log("localStorage server: ", localStorage.getItem('server'))
 if (localStorage.getItem('port') == null) { localStorage.setItem('port', '20012') }
 localStorage.setItem('port', '20012')
@@ -126,13 +131,14 @@ async function ready() {
       // username: localStorage.getItem('username'),
       // password: localStorage.getItem('password'),
       server: 'corelink.hpc.nyu.edu',
+      // server: '127.0.0.1',
       port: 20012,
       username: 'Testuser',
       password: 'Testpassword',
     },
   }))
   await corelink.createReceiver({
-    workspace, protocol, type: datatype, echo: true, alert: true,
+    workspace: 'test-robot', protocol, type: datatype, echo: true, alert: true,
   }).catch((err) => { console.log(err) })
 
   corelink.on('receiver', async (data) => {
