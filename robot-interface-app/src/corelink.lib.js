@@ -484,7 +484,8 @@ const corelink = {};
       // adding header
       const buffersize = 8 + workingHeader.length + data.byteLength
       const buffer = new ArrayBuffer(buffersize)
-      new DataView(buffer).setUint16(0, 0, true)
+      // new DataView(buffer).setUint16(0, 0, true)
+      new DataView(buffer).setUint16(0, workingHeader.length, true)
       new DataView(buffer).setUint16(2, data.byteLength, true)
       new DataView(buffer).setUint32(4, streamID, true)
       const bufView = new Uint8Array(buffer)
