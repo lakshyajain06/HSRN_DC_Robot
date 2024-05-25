@@ -43,7 +43,6 @@ export default function ControllerPage ({ connection, updateConnection }) {
 
   window.addEventListener("beforeunload", (ev) =>
   {
-    console.log('CLOSING WINDOW');
     ev.preventDefault();
     for (let i = 0; i < receiverIDs.length; i++) {
       mediaSources.current[i].removeSourceBuffer(mediaSourceBuffers.current[i]);
@@ -248,6 +247,28 @@ export default function ControllerPage ({ connection, updateConnection }) {
           });
         }
       }
+
+      corelink.on('stale', (msg) => {
+        console.log('stale: MSG = ', msg);
+        console.log('mediaSourceBuffers = ', mediaSourceBuffers);
+        for (let i = 0; i < receiverIDs.length; i++) {
+          if (receiverIDs[i].streamID === msg.streamID
+            && (receiverIDs[i].type === 'browser-video' || receiverIDs[i].type === 'browser-audio')) {
+            console.log('stale: mediaSources ', i, ' = ', mediaSources.current[i]);
+            console.log('stale: mediaSourceBuffer ', i, ' = ', mediaSourceBuffers.current[i]);
+            if (mediaSources.current[i] && mediaSources.current[i].readyState === 'open') {
+              mediaSources.current[i].removeSourceBuffer(mediaSourceBuffers.current[i]);
+            }
+            mediaSources.current.splice(i, 1);
+            mediaRefs.current.splice(i, 1);
+            mediaSourceBuffers.current.splice(i, 1);
+            updateBuffers.current.splice(i, 1);
+          }
+        }
+        setReceiverIDs(receiverIDs.filter((obj) => {
+          return obj.streamID !== msg.streamID;
+        }));
+      });
     }
 
     if (receiverIDs.length > 0 && initMediaSource) setupRxMediaBuffers();
