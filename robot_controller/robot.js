@@ -11,7 +11,8 @@ const cors = require('cors');
 
 process.chdir(__dirname)
 
-const workspace = 'Holodeck'
+// const workspace = 'Holodeck'
+const workspace = 'test-robot'
 const protocol = 'udp'
 let credentials = {}
 const config = { ControlPort: 20012 }
@@ -127,7 +128,7 @@ const run = async () => {
   if (await control.connect(credentials, config).catch((err) => { console.log('Error:', err) })) {
     console.log('Corelink connected.')
     await control.createReceiver({
-      workspace, protocol, type: datatype, echo: true, alert: true,
+      workspace: 'test-robot', protocol, type: datatype, echo: true, alert: true,
     }).catch((err) => { console.log(err) })
 
     control.on('receiver', async (data) => {
@@ -138,24 +139,25 @@ const run = async () => {
       status.status = 'use'
     })
 
-    control.on('data', (streamID, data) => {
+    control.on('data', (streamID, data, header) => {
       // console.log("IN DATA ")
-      precisionTime = process.hrtime.bigint()
-      const decodedData = JSON.parse(data)
-      left = decodedData.left
-      right = decodedData.right
-      dock = decodedData.dock
-      if (typeof dock !== 'undefined') {
-        if (dock === 'dock') {
-          console.log("Robot is docked")
-          robot.autoDock()
-        }
-        if (dock === 'undock') {
-          console.log("Robot is undocked")
-          robot.safe()
+      if (header.type === 'robot-control') {
+        precisionTime = process.hrtime.bigint()
+        const decodedData = JSON.parse(data)
+        left = decodedData.left
+        right = decodedData.right
+        dock = decodedData.dock
+        if (typeof dock !== 'undefined') {
+          if (dock === 'dock') {
+            console.log("Robot is docked")
+            robot.autoDock()
+          }
+          if (dock === 'undock') {
+            console.log("Robot is undocked")
+            robot.safe()
+          }
         }
       }
-      console.log('data', left, right, dock)
     })
     corelinkReady = true
     console.log('Ready.')
@@ -232,6 +234,7 @@ const httpServer = http.createServer(options, async (req, res) => {
           console.log('Connecting to Corelink')
           credentials = { username: 'Testuser', password: 'Testpassword' }
           config.ControlIP = 'corelink.hpc.nyu.edu'
+           // config.ControlIP = '127.0.0.1'
           // credentials = { username: req.headers.username, password: req.headers.password }
           // config.ControlIP = req.headers.server
           console.log('credentials', credentials)
