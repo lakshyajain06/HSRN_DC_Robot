@@ -43,16 +43,19 @@ export default function ControllerPage ({ connection, updateConnection }) {
 
   window.addEventListener("beforeunload", (ev) =>
   {
+    console.log('CLOSING WINDOW');
     ev.preventDefault();
     for (let i = 0; i < receiverIDs.length; i++) {
       mediaSources.current[i].removeSourceBuffer(mediaSourceBuffers.current[i]);
     }
 
+    corelink.disconnect({types: 'browser-video'});
+    corelink.disconnect({types: 'robotControl'});
     corelink.disconnect({workspaces: 'Holodeck'});
+    corelink.disconnect({workspaces: 'test-robot', types: 'robotControl'});
     corelink.disconnect({types: 'browser-video', workspaces: 'test-robot'});
     corelink.disconnect({types: 'browser-audio', workspaces: 'test-robot'});
     return ev.returnValue = 'Are you sure you want to close?';
-
   });
 
   useEffect(() => {
@@ -62,6 +65,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
     // video.src = URL.createObjectURL(mediaSource);
     // console.log(video.src);
     if (!initMediaSource) {
+      corelink.setDebug(false);
       mediaSource.current = new MediaSource();
       videoElement.current.src = URL.createObjectURL(mediaSource.current);
       mediaSource.current.addEventListener('sourceopen', run);
@@ -97,15 +101,15 @@ export default function ControllerPage ({ connection, updateConnection }) {
       const newStreams = await corelink.listStreams({workspaces: ['test-robot']});
 
       for (let i = 0; i < newStreams.senderList.length; i++) {
-          if (newStreams.senderList[i] && newStreams.senderList[i].type === 'browser-video') {
+          if (newStreams.senderList[i] && newStreams.senderList[i].type === 'browser-video' || newStreams.senderList[i].type === 'browser-audio') {
             let found = false;
             for (let j = 0; j < receiverIDs.length; j++) {
               if (receiverIDs[j].streamID === newStreams.senderList[i].streamID) {
                 found = true;
               }
             }
-            console.log('CURRENT RECEIVER IDS = ', receiverIDs);
-            console.log('newStreams = ', newStreams);
+            // console.log('CURRENT RECEIVER IDS = ', receiverIDs);
+            // console.log('newStreams = ', newStreams);
             if (!found)
             {
               await corelink.subscribe({ streamIDs: [newStreams.senderList[i].streamID]}).catch(e => console.log(e));
@@ -130,8 +134,8 @@ export default function ControllerPage ({ connection, updateConnection }) {
     });
 
     corelink.on('data', (streamID, data, header) => {
-      console.log('header = ', header);
-      console.log('DATA streamID = ', streamID);
+      // console.log('header = ', header);
+      // console.log('DATA streamID = ', streamID);
       if (header.type === 'video' || header.type === 'audio') {
         const index = receiverIDs.findIndex(x => x.streamID === streamID);
         console.log('receiverIDs = ', receiverIDs);
@@ -141,7 +145,6 @@ export default function ControllerPage ({ connection, updateConnection }) {
             && mediaSources.current[index].readyState === 'open'
         ) {
           try {
-            console.log('TRY APPENDING DATA');
             mediaSourceBuffers.current[index].appendBuffer(data);
           } catch (e) {
             console.log('videoElement error = ', mediaRefs.current[index].error);
@@ -160,7 +163,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
   useEffect(() => {
     setInterval(() => {
       if (controlSenderID) {
-        console.log('controlSenderID = ', controlSenderID);
+        // console.log('controlSenderID = ', controlSenderID);
         corelink.send(controlSenderID, str2ab(JSON.stringify({ left: wheels.current.l, right: wheels.current.r })), {type: 'robot-control'})
       }
     }, 50)
@@ -239,7 +242,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
                 if (updateBuffers.current[index].length > 0) {
                   mediaSourceBuffers.current[index].appendBuffer(updateBuffers.current[index].shift());
                 }
-                console.log('UPDATEEND');
+                // console.log('UPDATEEND');
               });
             }
           });
