@@ -4,7 +4,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import {useState} from 'react';
 import React from 'react';
 import ControllerPage from './pages/ControllerPage';
-import SignInPage from './pages/SignInPage'; 
+import SignInPage from './pages/SignInPage';
 import LandingPage from './pages/LandingPage';
 import NoPage from './pages/NoPage';
 

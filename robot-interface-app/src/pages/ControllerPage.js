@@ -84,7 +84,6 @@ export default function ControllerPage ({ connection, updateConnection }) {
         workspace: 'test-robot', protocol: 'ws', type: 'robotControl',
       }).then((id) => setControlSenderID(id)).catch(e => console.log(e));
 
-
       await corelink.createSender({
         workspace: 'test-robot', protocol: 'ws', type: 'browser-audio',
       }).then((id) => setAudioSenderID(id)).catch(e => console.log(e));
@@ -238,10 +237,8 @@ export default function ControllerPage ({ connection, updateConnection }) {
               }
               updateBuffers.current[index] = [];
               mediaSourceBuffers.current[index].addEventListener('updateend', () => {
-                if (updateBuffers.current[index].length > 0) {
-                  mediaSourceBuffers.current[index].appendBuffer(updateBuffers.current[index].shift());
-                }
                 // console.log('UPDATEEND');
+                // Space reserved for future use
               });
             }
           });
