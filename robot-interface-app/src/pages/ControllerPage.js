@@ -2,6 +2,12 @@ import React from 'react';
 import corelink from "../corelink.lib"
 import {useState, useEffect, useRef} from 'react';
 import { Joystick } from 'react-joystick-component';
+import Grid from '@mui/material/Grid';
+import Box from '@mui/material/Box';
+import KeyboardVoiceIcon from '@mui/icons-material/KeyboardVoice';
+import MicOffIcon from '@mui/icons-material/MicOff';
+import VideocamIcon from '@mui/icons-material/Videocam';
+import VideocamOffIcon from '@mui/icons-material/VideocamOff';
 
 // helper function to convert string to buffer
 function str2ab(str) {
@@ -397,71 +403,103 @@ export default function ControllerPage ({ connection, updateConnection }) {
 
   const renderMediaComponent = (streamID, i) => {
     if (receiverIDs[i].type === 'browser-video') {
-      return <>
-        video {streamID}
-        <video ref={addToRefs} autoPlay muted></video>
-      </>
+      return <Grid item xs={4}>
+        <video width="400px" ref={addToRefs} autoPlay muted></video>
+      </Grid>
     } else if (receiverIDs[i].type === 'browser-audio') {
       return <>
-        audio {receiverIDs[i].user}
-        <audio controls ref={addToRefs}></audio>
+        <audio controls hidden autoPlay ref={addToRefs}></audio>
       </>
     } else {
       return <>
-        <video ref={addToRefs}></video>
+        <video width="0px" height="0px" ref={addToRefs}></video>
       </>
     }
   }
 
   return (
+    <Box
+      height="100vh"
+    >
     <div className='maindiv'>
       <div id='controls'>
         <div id='dock' className='button'>Dock</div>
         <div id='undock' className='button'>Restart</div>
       </div>
-      <div id='content'>
-        Left Wheel Speed: {displayWheels.l.toFixed(3)}
-      </div>
-      <div id='content'>
-        Right Wheel Speed: {displayWheels.r.toFixed(3)} <br/>
-      </div>
-      <div id='content'>
-        Joystick X: {displayInput.x.toFixed(3)}
-      </div>
-      <div id='content'>
-        Joystick Y: {displayInput.y.toFixed(3)}
-      </div>
-      <div style={{paddingLeft: 20}}>
-      3 Options to control:<br/>1. Use up down, left, right keys to 
-      move the robot, d to dock and s to start<br/>2. Joystick Controls: Up/Down corresponds to how much movement forward and backwards, Right/Left correspond to how much turning, <br/>3. Hold your phone 
-      in landscape in front of you and tilt it left and right to turn, 
-      told forward and backward to go forward or backward (not in place)<br/>
-      </div>
-      <div className="controller-container" style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 40,
-      }}>
-      <Joystick
-          start={handleStart}
-          move={handleMove}
-          stop={handleStop}
-          pos={displayInput}
-          size={250}
-      />
 
-      </div>
-      <video ref={videoElement} id="video" autoPlay muted></video>
-      {receiverIDs.length > 0 ?
-        <>
-          {receiverIDs.map((obj, i) => {
-            return(renderMediaComponent(obj.streamID, i))
-          })}
-        </>
-      :
-        <></>
-      }
+      <video heigh="0px" width ="0px" ref={videoElement} id="video" autoPlay muted hidden></video>
+      <Grid container spacing={3}>
+        {receiverIDs.length > 0 ?
+          <>
+            {receiverIDs.map((obj, i) => {
+              return(renderMediaComponent(obj.streamID, i))
+            })}
+          </>
+        :
+          <></>
+        }
+      </Grid>
+
     </div>
+    <Box
+      position="fixed"
+      width="100vw"
+      bottom={0}
+      backgroundColor="grey"
+      sx={{
+        p: 3
+      }}
+    >
+      <Grid
+        container
+        direction="row"
+        justifyContent="space-between"
+        alignItems="center"
+      >
+        <Grid item sx={{ml:4}}>
+          <Grid container spacing={7}>
+            <Grid item>
+              <KeyboardVoiceIcon />
+            </Grid>
+            <Grid item>
+              <VideocamIcon />
+            </Grid>
+          </Grid>
+        </Grid>
+        <Grid item
+        >
+          <Box
+            sx={{
+              mr: 15,
+              display: 'flex',
+              flexDirection: 'row-reverse',
+            }}
+          >
+            <Grid container spacing={3}>
+              <Grid item xs={8}>
+                <Box
+                  width="10vw"
+                  sx={{
+                    mt: 3,
+                  }}
+                >
+                  Battery: 100%
+                </Box>
+              </Grid>
+              <Grid item xs={4}>
+                <Joystick
+                  start={handleStart}
+                  move={handleMove}
+                  stop={handleStop}
+                  pos={displayInput}
+                  size={75}
+                />
+              </Grid>
+            </Grid>
+          </Box>
+        </Grid>
+      </Grid>
+    </Box>
+    </Box>
   );
 };
