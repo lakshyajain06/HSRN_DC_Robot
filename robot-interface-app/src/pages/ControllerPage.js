@@ -1,6 +1,5 @@
-import React from 'react';
+import React, {useState, useEffect, useRef, useCallback} from 'react';
 import corelink from "../corelink.lib"
-import {useState, useEffect, useRef} from 'react';
 import { Joystick } from 'react-joystick-component';
 import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
@@ -8,8 +7,9 @@ import KeyboardVoiceIcon from '@mui/icons-material/KeyboardVoice';
 import MicOffIcon from '@mui/icons-material/MicOff';
 import VideocamIcon from '@mui/icons-material/Videocam';
 import VideocamOffIcon from '@mui/icons-material/VideocamOff';
+import IconButton from "@mui/material/IconButton";
+import Snackbar from "@mui/material/Snackbar";
 
-// helper function to convert string to buffer
 function str2ab(str) {
   const buf = new window.ArrayBuffer(str.length) // 2 bytes for each char
   const bufView = new window.Uint8Array(buf)
@@ -29,39 +29,136 @@ export default function ControllerPage ({ connection, updateConnection }) {
   const typeSender = 'robotControl'
   const typeRecevier = ['robotVideo']
 
-  // Media Data Structures
+  // State variables
   const [initMediaSource, setInitMediaSource] = useState(false);
-  const [authenticated, setAuthenticated] = useState(false);
   const [videoSenderID, setVideoSenderID] = useState(null);
+  const [audioSenderID, setAudioSenderID] = useState(null);
+  const [controlSenderID, setControlSenderID] = useState(null);
   const [receiverIDs, setReceiverIDs] = useState([]);
+  const [isAudioMuted, setIsAudioMuted] = useState(true);
+  const [isVideoOff, setIsVideoOff] = useState(true);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [isSnackbarOpen, setIsSnackbarOpen] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+
+  // Refs
   const mediaSource = useRef();
-  const sourceBuffer = useRef([]);
   const videoElement = useRef(null);
   const mediaSourceBuffers = useRef([]);
   const mediaSources = useRef([]);
   const updateBuffers = useRef([]);
+  const mediaRefs = useRef([]);
+  const audioStreamRef = useRef(null);
+  const videoStreamRef = useRef(null);
+  const sourceBuffer = useRef([]);
   const mediaRecorder = useRef(null);
   const audioMediaRecorder = useRef(null);
-  const [audioSenderID, setAudioSenderID] = useState(null);
-  const [controlSenderID, setControlSenderID] = useState(null);
-  const mediaRefs = useRef([]);
   // --
 
-  window.addEventListener("beforeunload", (ev) =>
-  {
-    ev.preventDefault();
-    for (let i = 0; i < receiverIDs.length; i++) {
-      mediaSources.current[i].removeSourceBuffer(mediaSourceBuffers.current[i]);
-    }
+  const showSnackbar = (message) => {
+    setSnackbarMessage(message);
+    setIsSnackbarOpen(true);
+  }
 
-    corelink.disconnect({types: 'browser-video'});
-    corelink.disconnect({types: 'robotControl'});
-    corelink.disconnect({workspaces: 'Holodeck'});
-    corelink.disconnect({workspaces: 'test-robot', types: 'robotControl'});
-    corelink.disconnect({types: 'browser-video', workspaces: 'test-robot'});
-    corelink.disconnect({types: 'browser-audio', workspaces: 'test-robot'});
-    return ev.returnValue = 'Are you sure you want to close?';
-  });
+  const handleSnackbarClose = () => setIsSnackbarOpen(false);
+
+  const toggleAudio = useCallback(async () => {
+    if (audioSenderID) {
+      try {
+        if (isAudioMuted) {
+          if (!audioStreamRef.current || audioStreamRef.current.getTracks().every(track => track.readyState === 'ended')) {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            audioStreamRef.current = stream;
+            audioMediaRecorder.current = new MediaRecorder(stream, {
+              audioBitsPerSecond: 128000,
+              mimeType: 'audio/webm',
+            });
+            audioMediaRecorder.current.ondataavailable = (data) => {
+              if (data.data.size > 0) {
+                data.data.arrayBuffer().then((buffer) => {
+                  corelink.send(audioSenderID, buffer, { type: 'audio' });
+                });
+              }
+            };
+          }
+          audioMediaRecorder.current.start(10);
+          showSnackbar('Audio unmuted');
+        } else {
+          audioMediaRecorder.current.stop();
+          showSnackbar('Audio muted');
+        }
+        setIsAudioMuted(!isAudioMuted);
+      } catch (error) {
+        console.error('Error toggling audio:', error);
+        showSnackbar('Error toggling audio');
+      }
+    }
+  }, [isAudioMuted, audioSenderID]);
+
+  const toggleVideo = useCallback(async () => {
+    if (videoSenderID) {
+      try {
+        if (isVideoOff) {
+          if (!videoStreamRef.current || videoStreamRef.current.getTracks().every(track => track.readyState === 'ended')) {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            videoStreamRef.current = stream;
+            mediaRecorder.current = new MediaRecorder(stream, {
+              videoBitsPerSecond: 50000,
+              mimeType: 'video/webm;codecs=vp9',
+            });
+            mediaRecorder.current.ondataavailable = (data) => {
+              if (data.data.size > 0) {
+                data.data.arrayBuffer().then((buffer) => {
+                  corelink.send(videoSenderID, buffer, { type: 'video' });
+                });
+              }
+            };
+          }
+          mediaRecorder.current.start(1000);
+          showSnackbar('Video turned on');
+        } else {
+          mediaRecorder.current.stop();
+          showSnackbar('Video turned off');
+        }
+        setIsVideoOff(!isVideoOff);
+      } catch (error) {
+        console.error('Error toggling video:', error);
+        showSnackbar('Error toggling video');
+      }
+    }
+  }, [isVideoOff, videoSenderID]);
+
+  useEffect(() => {
+    const handleBeforeUnload = (ev) => {
+      ev.preventDefault();
+
+      if (mediaRecorder.current && mediaRecorder.current.state !== 'inactive') {
+        mediaRecorder.current.stop();
+      }
+
+      if (audioMediaRecorder.current && audioMediaRecorder.current.state !== 'inactive') {
+        audioMediaRecorder.current.stop();
+      }
+
+      videoStreamRef.current?.getTracks().forEach(track => track.stop());
+      audioStreamRef.current?.getTracks().forEach(track => track.stop());
+
+      corelink.disconnect({types: 'browser-video'});
+      corelink.disconnect({types: 'browser-audio'});
+      corelink.disconnect({types: 'robotControl'});
+      corelink.disconnect({workspaces: 'Holodeck'});
+      corelink.disconnect({workspaces: 'test-robot', types: 'robotControl'});
+      corelink.disconnect({types: 'browser-video', workspaces: 'test-robot'});
+      corelink.disconnect({types: 'browser-audio', workspaces: 'test-robot'});
+      return ev.returnValue = 'Are you sure you want to close?';
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [receiverIDs]);
 
   useEffect(() => {
     // const video = document.getElementById('video');
@@ -174,80 +271,25 @@ export default function ControllerPage ({ connection, updateConnection }) {
   }, [controlSenderID]);
 
   useEffect(() => {
-    const initVideoStreamRecorder = async () => {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: true,
-      });
-
-      mediaRecorder.current = new MediaRecorder(stream, {
-        videoBitsPerSecond: 50000,
-        mimeType: 'video/webm;codecs=vp9',
-      });
-      mediaRecorder.current.ondataavailable = (data) => {
-        data.data.arrayBuffer().then((buffer) => {
-          corelink.send(videoSenderID, buffer, {type: 'video'});
-        });
-      }
-      mediaRecorder.current.stop();
-      mediaRecorder.current.start(1000);
-    }
-
-    const initAudioStreamRecorder = async() => {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: false,
-      });
-
-      audioMediaRecorder.current = new MediaRecorder(stream, {
-        audioBitsPerSecond: 128000,
-        mimeType: 'audio/webm',
-      });
-
-      audioMediaRecorder.current.ondataavailable = (data) => {
-        data.data.arrayBuffer().then((buffer) => {
-          corelink.send(audioSenderID, buffer, {type: 'audio'});
-        });
-      }
-
-      audioMediaRecorder.current.start(10);
-      for (let i = 0; i < receiverIDs.length; i++) {
-        if (receiverIDs[i].type === 'browser-audio') {
-          mediaRefs.current[i].play();
-        }
-      }
-    }
-
-    if (videoSenderID !== null && audioSenderID !== null) {
-      initVideoStreamRecorder();
-      initAudioStreamRecorder();
-    }
-  }, [audioSenderID]);
-
-  useEffect(() => {
     const setupRxMediaBuffers = async () => {
       for (let i = 0; i < receiverIDs.length; i++) {
         if (!mediaSources.current[i] && mediaRefs.current[i]) {
           mediaSources.current[i] = new MediaSource();
           mediaRefs.current[i].src = URL.createObjectURL(mediaSources.current[i]);
-          mediaSources.current[i].addEventListener('sourceopen', (param) => {
-            let index;
-            for (let i = 0; i < receiverIDs.length; i++) {
-              if (mediaSources.current[i] === param.currentTarget) index = i;
-            }
-            if (param.currentTarget.readyState === 'open' && !mediaSourceBuffers.current[index]){
-              if (receiverIDs[i].type === 'browser-audio') {
-                mediaSourceBuffers.current[index] = param.currentTarget.addSourceBuffer('audio/webm;codecs=opus');
+          mediaSources.current[i].addEventListener('sourceopen', ((index) => (event) => {
+            if (event.currentTarget.readyState === 'open' && !mediaSourceBuffers.current[index]) {
+              if (receiverIDs[index].type === 'browser-audio') {
+                mediaSourceBuffers.current[index] = event.currentTarget.addSourceBuffer('audio/webm;codecs=opus');
               } else {
-                mediaSourceBuffers.current[index] = param.currentTarget.addSourceBuffer('video/webm;codecs=vp9');
+                mediaSourceBuffers.current[index] = event.currentTarget.addSourceBuffer('video/webm;codecs=vp9');
               }
               updateBuffers.current[index] = [];
               mediaSourceBuffers.current[index].addEventListener('updateend', () => {
-                // console.log('UPDATEEND');
+                /// console.log('UPDATEEND');
                 // Space reserved for future use
               });
             }
-          });
+          })(i));
         }
       }
 
@@ -275,7 +317,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
     }
 
     if (receiverIDs.length > 0 && initMediaSource) setupRxMediaBuffers();
-  }, [receiverIDs])
+  }, [receiverIDs, initMediaSource])
 
   // state that tracks all keys that are currently pressed
   const keys = useRef([])
@@ -459,10 +501,14 @@ export default function ControllerPage ({ connection, updateConnection }) {
         <Grid item sx={{ml:4}}>
           <Grid container spacing={7}>
             <Grid item>
-              <KeyboardVoiceIcon />
+              <IconButton onClick={toggleAudio}>
+                {isAudioMuted ? <MicOffIcon/> : <KeyboardVoiceIcon/>}
+              </IconButton>
             </Grid>
             <Grid item>
-              <VideocamIcon />
+              <IconButton onClick={toggleVideo}>
+                {isVideoOff ? <VideocamOffIcon/> : <VideocamIcon/>}
+              </IconButton>
             </Grid>
           </Grid>
         </Grid>
@@ -497,6 +543,13 @@ export default function ControllerPage ({ connection, updateConnection }) {
               </Grid>
             </Grid>
           </Box>
+          <Snackbar
+              anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
+              open={isSnackbarOpen}
+              autoHideDuration={3000}
+              onClose={handleSnackbarClose}
+              message={snackbarMessage}
+          />
         </Grid>
       </Grid>
     </Box>
