@@ -28,6 +28,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
   // const datatype = ['robot']
   const typeSender = 'robotControl'
   const typeRecevier = ['robotVideo']
+  const VIDEO_TIMESLICE = 10;
 
   // State variables
   const [initMediaSource, setInitMediaSource] = useState(false);
@@ -63,6 +64,10 @@ export default function ControllerPage ({ connection, updateConnection }) {
   }
 
   const handleSnackbarClose = () => setIsSnackbarOpen(false);
+
+  const lastAppendTimestamps = receiverIDs.map(() => null);
+  let lastReceivedCorelink = null;
+  let lastMediaRecorderAvailable = null;
 
   const toggleAudio = useCallback(async () => {
     if (audioSenderID) {
@@ -289,7 +294,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
     corelink.on('sender', async (data) => {
       if (mediaRecorder.current) {
         mediaRecorder.current.stop();
-        mediaRecorder.current.start(1000);
+        mediaRecorder.current.start(VIDEO_TIMESLICE);
       }
       if (audioMediaRecorder.current) {
         audioMediaRecorder.current.stop();
@@ -298,6 +303,16 @@ export default function ControllerPage ({ connection, updateConnection }) {
     });
 
     corelink.on('data', (streamID, data, header) => {
+      // console.log('header = ', header);
+      // console.log('DATA streamID = ', streamID);
+      if (header.type == 'video') {
+        if (lastReceivedCorelink) {
+          const timeDifference = performance.now() - lastReceivedCorelink;
+          console.log(`Time since corelink data callback last called (FOR VIDEO): ${timeDifference} ms`);
+        }
+        lastReceivedCorelink = performance.now();
+      }
+
       if (header.type === 'video' || header.type === 'audio') {
         const index = receiverIDs.findIndex(x => x.streamID === streamID);
         if (mediaSourceBuffers.current[index]
@@ -307,12 +322,22 @@ export default function ControllerPage ({ connection, updateConnection }) {
         ) {
           try {
             mediaSourceBuffers.current[index].appendBuffer(data);
+            const currentTime = performance.now();
+            if (lastAppendTimestamps[index]) {
+              const timeDifference = currentTime - lastAppendTimestamps[index];
+              console.log(`Time since last append for stream ${streamID}: ${timeDifference} ms`);
+              console.log(`Current length of update buffer is: ${updateBuffers.current[index].length}. Should be 0.`);
+            }
+            lastAppendTimestamps[index] = currentTime;
           } catch (e) {
             console.log('videoElement error = ', mediaRefs.current[index].error);
             console.log(e)
           };
         } else if (mediaSourceBuffers.current[index]) {
           updateBuffers.current[index].push(data);
+          console.log(`Pushed to update buffer, current length of update buffer is: ${updateBuffers.current[index].length}`);
+        } else {
+          console.log("Bad. :(");
         }
       }
     });
