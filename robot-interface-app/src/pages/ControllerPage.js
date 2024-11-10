@@ -65,29 +65,46 @@ export default function ControllerPage ({ connection, updateConnection }) {
   const toggleAudio = useCallback(async () => {
     if (audioSenderID) {
       try {
-        if (isAudioMuted) {
-          if (!audioStreamRef.current || audioStreamRef.current.getTracks().every(track => track.readyState === 'ended')) {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            audioStreamRef.current = stream;
-            audioMediaRecorder.current = new MediaRecorder(stream, {
-              audioBitsPerSecond: 128000,
-              mimeType: 'audio/webm',
-            });
-            audioMediaRecorder.current.ondataavailable = (data) => {
-              if (data.data.size > 0) {
-                data.data.arrayBuffer().then((buffer) => {
-                  corelink.send(audioSenderID, buffer, { type: 'audio' });
-                });
-              }
-            };
+        if (!audioMediaRecorder.current || audioStreamRef.current.getTracks().every(track => track.readyState === 'ended')) {
+          audioStreamRef.current?.getTracks().forEach(track => track.stop());
+          const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+          audioStreamRef.current = stream;
+
+          if (audioMediaRecorder.current) {
+            audioMediaRecorder.current.stream.getTracks().forEach(track => track.stop());
           }
+
+          audioMediaRecorder.current = new MediaRecorder(stream, {
+            audioBitsPerSecond: 128000,
+            mimeType: 'audio/webm',
+          });
+          audioMediaRecorder.current.ondataavailable = (data) => {
+            if (data.data.size > 0) {
+              data.data.arrayBuffer().then((buffer) => {
+                if (audioSenderID) {
+                  console.log('Sending audio data, size:', buffer.byteLength);
+                  corelink.send(audioSenderID, buffer, {type: 'audio'});
+                }
+              });
+            }
+          };
+
+          console.log('Starting audioMediaRecorder');
           audioMediaRecorder.current.start(10);
-          showSnackbar('Audio unmuted');
+          showSnackbar('Audio started');
+          setIsAudioMuted(false);
+        } else if (audioMediaRecorder.current.state === 'paused') {
+          console.log('Resuming audioMediaRecorder');
+          audioMediaRecorder.current.resume();
+          showSnackbar('Audio resumed');
+          setIsAudioMuted(false);
         } else {
+          console.log('Stopping audioMediaRecorder');
           audioMediaRecorder.current.stop();
-          showSnackbar('Audio muted');
+          audioStreamRef.current.getTracks().forEach(track => track.stop());
+          showSnackbar('Video stopped');
+          setIsAudioMuted(true);
         }
-        setIsAudioMuted(!isAudioMuted);
       } catch (error) {
         console.error('Error toggling audio:', error);
         showSnackbar('Error toggling audio');
@@ -98,29 +115,47 @@ export default function ControllerPage ({ connection, updateConnection }) {
   const toggleVideo = useCallback(async () => {
     if (videoSenderID) {
       try {
-        if (isVideoOff) {
-          if (!videoStreamRef.current || videoStreamRef.current.getTracks().every(track => track.readyState === 'ended')) {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-            videoStreamRef.current = stream;
-            mediaRecorder.current = new MediaRecorder(stream, {
-              videoBitsPerSecond: 50000,
-              mimeType: 'video/webm;codecs=vp9',
-            });
-            mediaRecorder.current.ondataavailable = (data) => {
-              if (data.data.size > 0) {
-                data.data.arrayBuffer().then((buffer) => {
-                  corelink.send(videoSenderID, buffer, { type: 'video' });
-                });
-              }
-            };
+        if (!mediaRecorder.current || videoStreamRef.current.getTracks().every(track => track.readyState === 'ended')) {
+          videoStreamRef.current?.getTracks().forEach(track => track.stop());
+          const stream = await navigator.mediaDevices.getUserMedia({video: true});
+          videoStreamRef.current = stream;
+
+          if (mediaRecorder.current) {
+            mediaRecorder.current.stream.getTracks().forEach(track => track.stop());
           }
+
+          mediaRecorder.current = new MediaRecorder(stream, {
+            videoBitsPerSecond: 50000,
+            mimeType: 'video/webm;codecs=vp9',
+          });
+
+          mediaRecorder.current.ondataavailable = (data) => {
+            if (data.data.size > 0) {
+              data.data.arrayBuffer().then((buffer) => {
+                if (videoSenderID) {
+                  console.log('Sending video data, size:', buffer.byteLength);
+                  corelink.send(videoSenderID, buffer, {type: 'video'});
+                }
+              });
+            }
+          };
+
+          console.log('Starting MediaRecorder');
           mediaRecorder.current.start(1000);
-          showSnackbar('Video turned on');
+          showSnackbar('Video started');
+          setIsVideoOff(false);
+        } else if (mediaRecorder.current.state === 'paused') {
+          console.log('Resuming MediaRecorder');
+          mediaRecorder.current.resume();
+          showSnackbar('Video resumed');
+          setIsVideoOff(false);
         } else {
+          console.log('Stopping MediaRecorder');
           mediaRecorder.current.stop();
-          showSnackbar('Video turned off');
+          videoStreamRef.current.getTracks().forEach(track => track.stop());
+          showSnackbar('Video stopped');
+          setIsVideoOff(true);
         }
-        setIsVideoOff(!isVideoOff);
       } catch (error) {
         console.error('Error toggling video:', error);
         showSnackbar('Error toggling video');
@@ -199,28 +234,35 @@ export default function ControllerPage ({ connection, updateConnection }) {
     }
 
     corelink.on('receiver', async (data) => {
-      const newStreams = await corelink.listStreams({workspaces: ['test-robot']});
+      console.log('Receiver event triggered with data:', data);
+      if (data.streamID && (data.type === 'browser-video' || data.type === 'browser-audio')) {
+        const existingStream = receiverIDs.find(stream => stream.streamID === data.streamID);
+        if (!existingStream && data.streamID !== videoSenderID && data.streamID !== audioSenderID) {
+          console.log(`New stream detected: ${data.streamID} (${data.type})`);
+          try {
+            console.log('Attempting to subscribe to stream:', data.streamID);
+            await corelink.subscribe({ streamIDs: [data.streamID] });
 
-      for (let i = 0; i < newStreams.senderList.length; i++) {
-          if (newStreams.senderList[i] && newStreams.senderList[i].type === 'browser-video' || newStreams.senderList[i].type === 'browser-audio') {
-            let found = false;
-            for (let j = 0; j < receiverIDs.length; j++) {
-              if (receiverIDs[j].streamID === newStreams.senderList[i].streamID) {
-                found = true;
-              }
-            }
-            // console.log('CURRENT RECEIVER IDS = ', receiverIDs);
-            // console.log('newStreams = ', newStreams);
-            if (!found)
-            {
-              await corelink.subscribe({ streamIDs: [newStreams.senderList[i].streamID]}).catch(e => console.log(e));
-              setReceiverIDs([
-                ...receiverIDs,
-                newStreams.senderList[i]
-              ])
-            }
+            const newStream = {
+              streamID: data.streamID,
+              type: data.type,
+              meta: data.meta || '',
+              user: data.user || '',
+              apps: data.apps || []
+            };
+
+            setReceiverIDs(prev => {
+              console.log('Current receiverIDs:', prev);
+              console.log('Adding new stream:', newStream);
+              return [...prev, newStream];
+            });
+          } catch (e) {
+            console.error('Error subscribing to stream:', e);
           }
+        } else {
+          console.log(`Stream ${data.streamID} already exists or is own sender`);
         }
+      }
     });
 
     corelink.on('sender', async (data) => {
