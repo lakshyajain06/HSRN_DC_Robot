@@ -53,6 +53,8 @@ export default function ControllerPage ({ connection, updateConnection }) {
   const sourceBuffer = useRef([]);
   const mediaRecorder = useRef(null);
   const audioMediaRecorder = useRef(null);
+  const myReceiverID = useRef(null);
+  const myReceiverIndex = useRef(null);
   // --
 
   const showSnackbar = (message) => {
@@ -82,7 +84,6 @@ export default function ControllerPage ({ connection, updateConnection }) {
             if (data.data.size > 0) {
               data.data.arrayBuffer().then((buffer) => {
                 if (audioSenderID) {
-                  console.log('Sending audio data, size:', buffer.byteLength);
                   corelink.send(audioSenderID, buffer, {type: 'audio'});
                 }
               });
@@ -133,7 +134,9 @@ export default function ControllerPage ({ connection, updateConnection }) {
             if (data.data.size > 0) {
               data.data.arrayBuffer().then((buffer) => {
                 if (videoSenderID) {
-                  console.log('Sending video data, size:', buffer.byteLength);
+                  if (myReceiverIndex != null & mediaSourceBuffers.current[myReceiverIndex.current] != null) {
+                    mediaSourceBuffers.current[myReceiverIndex.current].appendBuffer(buffer);
+                  }
                   corelink.send(videoSenderID, buffer, {type: 'video'});
                 }
               });
@@ -196,11 +199,6 @@ export default function ControllerPage ({ connection, updateConnection }) {
   }, [receiverIDs]);
 
   useEffect(() => {
-    // const video = document.getElementById('video');
-    // mediaSource = new MediaSource();
-    // console.log(video);
-    // video.src = URL.createObjectURL(mediaSource);
-    // console.log(video.src);
     if (!initMediaSource) {
       corelink.setDebug(false);
       mediaSource.current = new MediaSource();
@@ -218,7 +216,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
         workspace: 'test-robot', protocol: 'ws', type: 'browser-video',
       }).then((id) => setVideoSenderID(id)).catch(e => console.log(e));
 
-      const controlID = await corelink.createSender({
+      const senderID = await corelink.createSender({
         workspace: 'test-robot', protocol: 'ws', type: 'robotControl',
       }).then((id) => setControlSenderID(id)).catch(e => console.log(e));
 
@@ -227,20 +225,43 @@ export default function ControllerPage ({ connection, updateConnection }) {
       }).then((id) => setAudioSenderID(id)).catch(e => console.log(e));
 
       await corelink.createReceiver({
-        workspace: "test-robot", protocol: "ws", echo: true, alert: true,
-      }).then(streamIDs => setReceiverIDs(streamIDs)).catch(e => console.log(e));
+        workspace: "test-robot", protocol: "ws", echo: true, alert: true, subscribe: false
+      }).then(response => {
+        myReceiverID.current = response.streamID;
+        response.streamList.map(async stream => {
+          if (stream.user !== connection.user) {
+            try {
+              await corelink.subscribe({ streamIDs: [stream.streamID] });
+
+              const newStream = {
+                streamID: stream.streamID,
+                type: stream.type,
+                meta: stream.meta || '',
+                user: stream.user || '',
+                apps: stream.apps || []
+              };
+
+              setReceiverIDs(prev => {
+                console.log('Current receiverIDs:', prev);
+                console.log('Adding new stream:', newStream);
+                return [...prev, newStream];
+              });
+            } catch (e) {
+              console.error('Error subscribing to stream:', e);
+            }
+          }
+        });
+        setReceiverIDs(response.streamList)
+      }).catch(e => console.log(e));
 
       // await corelink.addWorkspace("test-robot");
     }
 
     corelink.on('receiver', async (data) => {
-      console.log('Receiver event triggered with data:', data);
       if (data.streamID && (data.type === 'browser-video' || data.type === 'browser-audio')) {
         const existingStream = receiverIDs.find(stream => stream.streamID === data.streamID);
         if (!existingStream && data.streamID !== videoSenderID && data.streamID !== audioSenderID) {
-          console.log(`New stream detected: ${data.streamID} (${data.type})`);
           try {
-            console.log('Attempting to subscribe to stream:', data.streamID);
             await corelink.subscribe({ streamIDs: [data.streamID] });
 
             const newStream = {
@@ -277,11 +298,8 @@ export default function ControllerPage ({ connection, updateConnection }) {
     });
 
     corelink.on('data', (streamID, data, header) => {
-      // console.log('header = ', header);
-      // console.log('DATA streamID = ', streamID);
       if (header.type === 'video' || header.type === 'audio') {
         const index = receiverIDs.findIndex(x => x.streamID === streamID);
-        console.log('receiverIDs = ', receiverIDs);
         if (mediaSourceBuffers.current[index]
             && !mediaSourceBuffers.current[index].updating
             && updateBuffers.current[index].length === 0
@@ -306,7 +324,6 @@ export default function ControllerPage ({ connection, updateConnection }) {
   useEffect(() => {
     setInterval(() => {
       if (controlSenderID) {
-        // console.log('controlSenderID = ', controlSenderID);
         corelink.send(controlSenderID, str2ab(JSON.stringify({ left: wheels.current.l, right: wheels.current.r })), {type: 'robot-control'})
       }
     }, 50)
@@ -316,6 +333,9 @@ export default function ControllerPage ({ connection, updateConnection }) {
     const setupRxMediaBuffers = async () => {
       for (let i = 0; i < receiverIDs.length; i++) {
         if (!mediaSources.current[i] && mediaRefs.current[i]) {
+          if (receiverIDs[i].streamID === videoSenderID) {
+            myReceiverIndex.current = i;
+          }
           mediaSources.current[i] = new MediaSource();
           mediaRefs.current[i].src = URL.createObjectURL(mediaSources.current[i]);
           mediaSources.current[i].addEventListener('sourceopen', ((index) => (event) => {
@@ -327,7 +347,6 @@ export default function ControllerPage ({ connection, updateConnection }) {
               }
               updateBuffers.current[index] = [];
               mediaSourceBuffers.current[index].addEventListener('updateend', () => {
-                /// console.log('UPDATEEND');
                 // Space reserved for future use
               });
             }
@@ -336,13 +355,9 @@ export default function ControllerPage ({ connection, updateConnection }) {
       }
 
       corelink.on('stale', (msg) => {
-        console.log('stale: MSG = ', msg);
-        console.log('mediaSourceBuffers = ', mediaSourceBuffers);
         for (let i = 0; i < receiverIDs.length; i++) {
           if (receiverIDs[i].streamID === msg.streamID
             && (receiverIDs[i].type === 'browser-video' || receiverIDs[i].type === 'browser-audio')) {
-            console.log('stale: mediaSources ', i, ' = ', mediaSources.current[i]);
-            console.log('stale: mediaSourceBuffer ', i, ' = ', mediaSourceBuffers.current[i]);
             if (mediaSources.current[i] && mediaSources.current[i].readyState === 'open') {
               mediaSources.current[i].removeSourceBuffer(mediaSourceBuffers.current[i]);
             }
@@ -441,28 +456,6 @@ export default function ControllerPage ({ connection, updateConnection }) {
     if (!initMediaSource) {
       setInitMediaSource(true);
     }
-
-    /* let sourceBuffer = mediaSource.addSourceBuffer('video/webm;codecs=vp9')
-    await corelink.connect({ username: config.username, password: config.password }, { ControlIP: config.host, ControlPort: config.port }).catch((e) => console.log(e))
-    */
-    /* const sender = await corelink.createSender({
-        workspace, protocol, type: typeSender,
-    }).catch((e) => console.log(e))
-
-    await corelink.createReceiver({
-      workspace, protocol, type: typeRecevier, echo: true, alert: true,
-    }).catch((err) => { console.log(err) })
-
-    corelink.on('receiver', async (data) => {
-        await corelink.subscribe({ streamIDs: [data.streamID] }).catch((err) => { console.log(err) })
-    })
-
-    corelink.on('data', (streamID, data) => { sourceBuffer.appendBuffer(data) }) */
-
-    /* setInterval(() => {
-      console.log("sent:", input.current)
-      corelink.send(sender, str2ab(JSON.stringify({ left: wheels.current.l, right: wheels.current.r })))
-    }, 100) */
   }
 
   // event --> IJoystickUpdateEvent
