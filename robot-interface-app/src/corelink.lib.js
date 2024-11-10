@@ -423,10 +423,11 @@ const corelink = {};
       if (!('type' in workOptions)) workOptions.type = []
       if (!('alert' in workOptions)) workOptions.alert = false
       if (!('echo' in workOptions)) workOptions.echo = false
+      if (!('subscribe' in workOptions)) workOptions.subscribe = true
       if ('receiverID' in workOptions) workOptions.receiverID = `,"receiverID":"${workOptions.receiverID}"`
       else workOptions.receiverID = ''
 
-      const request = `{"function":"receiver","workspace":"${workOptions.workspace}"${workOptions.receiverID},"streamIDs":${JSON.stringify(workOptions.streamIDs)},"proto":"${workOptions.protocol}","IP":"${sourceIP}","port":0,"echo":${workOptions.echo},"alert":${workOptions.alert},"type":${JSON.stringify(workOptions.type)},"token":"${token}"}`
+      const request = `{"function":"receiver","workspace":"${workOptions.workspace}"${workOptions.receiverID},"streamIDs":${JSON.stringify(workOptions.streamIDs)},"proto":"${workOptions.protocol}","IP":"${sourceIP}","port":0,"echo":${workOptions.echo},"alert":${workOptions.alert},"type":${JSON.stringify(workOptions.type)},"token":"${token}","subscribe":${workOptions.subscribe}}`
       if (debug) console.log('createReceiver request', request)
       const content = await control.request(JSON.parse(request)).catch((e) => reject(e))
       if (debug) console.log('create Receiver content', content)
@@ -457,7 +458,8 @@ const corelink = {};
 
       await setupReceiver(content.streamID, content.port).catch((e) => console.log(e))
 
-      resolve(content.streamList)
+      console.log('create Receiver content = ', receiverStream);
+      resolve(content)
     }))
   }
 
