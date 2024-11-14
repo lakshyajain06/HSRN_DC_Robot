@@ -9,6 +9,12 @@ import VideocamIcon from '@mui/icons-material/Videocam';
 import VideocamOffIcon from '@mui/icons-material/VideocamOff';
 import IconButton from "@mui/material/IconButton";
 import Snackbar from "@mui/material/Snackbar";
+import Button from '@mui/material/Button';
+import Slider from '@mui/material/Slider';
+import Typography from '@mui/material/Typography';
+import MuiInput from '@mui/material/Input';
+import { styled } from '@mui/material/styles';
+
 
 function str2ab(str) {
   const buf = new window.ArrayBuffer(str.length) // 2 bytes for each char
@@ -29,7 +35,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
   const typeSender = 'robotControl'
   const typeRecevier = ['robotVideo']
   const VIDEO_TIMESLICE = 10;
-  const ARTIFICIAL_LATENCY = 15;
+  const MAX_LATENCY = 100;
 
   // State variables
   const [initMediaSource, setInitMediaSource] = useState(false);
@@ -42,6 +48,9 @@ export default function ControllerPage ({ connection, updateConnection }) {
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [isSnackbarOpen, setIsSnackbarOpen] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
+  const [isLogging, setLogging] = useState(false);
+  const [averageLatency, setAverageLatency] = useState(0);
+  const [jitter, setJitter] = useState(0);
 
   // Refs
   const mediaSource = useRef();
@@ -63,8 +72,14 @@ export default function ControllerPage ({ connection, updateConnection }) {
     return new Promise(resolve => setTimeout(resolve, ms));
   }
 
-  function getJitter(min, max) {
-    return Math.random() * (max - min) + min
+  // Latency will now be centered around average artificial latency, and we can specify variance through jitter
+  // (think sampling from a normal distribution with mean of {averageLatency} and variance of {jitter})
+  function getLatency(mean, variance) {
+    let u = 1 - Math.random();
+    let v = Math.random();
+    let z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    let standardDeviation = Math.sqrt(variance);
+    return Math.abs(z * standardDeviation + mean);
   }
 
   const showSnackbar = (message) => {
@@ -73,6 +88,34 @@ export default function ControllerPage ({ connection, updateConnection }) {
   }
 
   const handleSnackbarClose = () => setIsSnackbarOpen(false);
+
+  const Input = styled(MuiInput)`
+    width: 42px;
+  `;
+
+  const handleLatencySliderChange = (event, newValue) => {
+    setAverageLatency(newValue);
+  };
+  const handleLatencyInputChange = (event) => {
+    setAverageLatency(event.target.value === '' ? 0 : Number(event.target.value));
+  };
+  const handleBlur = () => {
+    if (averageLatency < 0) {
+      setAverageLatency(0);
+    } else if (averageLatency > MAX_LATENCY) {
+      setAverageLatency(MAX_LATENCY);
+    }
+  };
+
+  const handleJitterInputChange = (event) => {
+    setJitter(event.target.value === '' ? 0 : Number(event.target.value));
+  };
+  const handleJitterBlur = () => {
+    if (jitter < 0) {
+      setJitter(0);
+    }
+  };
+
 
   const lastAppendTimestamps = receiverIDs.map(() => null);
   let lastReceivedCorelink = null;
@@ -159,7 +202,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
           };
 
           console.log('Starting MediaRecorder');
-          mediaRecorder.current.start(1000);
+          mediaRecorder.current.start(VIDEO_TIMESLICE);
           showSnackbar('Video started');
           setIsVideoOff(false);
         } else if (mediaRecorder.current.state === 'paused') {
@@ -180,7 +223,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
         showSnackbar('Error toggling video');
       }
     }
-  }, [isVideoOff, videoSenderID]);
+  }, [isVideoOff, videoSenderID, averageLatency]);
 
   useEffect(() => {
     const handleBeforeUnload = (ev) => {
@@ -223,7 +266,6 @@ export default function ControllerPage ({ connection, updateConnection }) {
     }
 
     // mediaSource.addEventListener('sourceopen', run)
-
   }, []);
 
   useEffect(() => {
@@ -314,17 +356,6 @@ export default function ControllerPage ({ connection, updateConnection }) {
     });
 
     corelink.on('data', (streamID, data, header) => {
-      // console.log('header = ', header);
-      // console.log('DATA streamID = ', streamID);
-
-      // if (header.type == 'video') {
-      //   if (lastReceivedCorelink) {
-      //     const timeDifference = performance.now() - lastReceivedCorelink;
-      //     console.log(`Time since corelink data callback last called (FOR VIDEO): ${timeDifference} ms`);
-      //   }
-      //   lastReceivedCorelink = performance.now();
-      // }
-
       if (header.type === 'video' || header.type === 'audio') {
         const index = receiverIDs.findIndex(x => x.streamID === streamID);
         if (mediaSourceBuffers.current[index]
@@ -334,32 +365,33 @@ export default function ControllerPage ({ connection, updateConnection }) {
         ) {
           try {
             mediaSourceBuffers.current[index].appendBuffer(data);
-            const currentTime = performance.now();
-            if (lastAppendTimestamps[index]) {
-              const timeDifference = currentTime - lastAppendTimestamps[index];
-              console.log(`Time since last append for stream ${streamID}: ${timeDifference} ms`);
-              // console.log(`Current length of update buffer is: ${updateBuffers.current[index].length}. Should be 0.`);
+            if (isLogging) {
+              const currentTime = performance.now();
+              if (lastAppendTimestamps[index]) {
+                const timeDifference = currentTime - lastAppendTimestamps[index];
+                console.log(`Time since last append for stream ${streamID}: ${timeDifference} ms`);
+              }
+              lastAppendTimestamps[index] = currentTime;
             }
-            lastAppendTimestamps[index] = currentTime;
           } catch (e) {
             console.log('videoElement error = ', mediaRefs.current[index].error);
             console.log(e)
           };
         } else if (mediaSourceBuffers.current[index]) {
           updateBuffers.current[index].push(data);
-          console.log(`Pushed to update buffer, current length of update buffer is: ${updateBuffers.current[index].length}`);
+          if (isLogging) {
+            console.log(`Pushed to update buffer, current length of update buffer is: ${updateBuffers.current[index].length}`);
+          }
           if (updateBuffers.current[index].length > 100) {
             updateBuffers.current[index] = [];
           }
-        } else {
-          console.log("Bad. :(");
         }
       }
     });
 
 
     if (initMediaSource && receiverIDs.length === 0) initCorelinkData();
-  }, [initMediaSource, receiverIDs]);
+  }, [initMediaSource, receiverIDs, isLogging]);
 
   useEffect(() => {
     setInterval(() => {
@@ -584,6 +616,56 @@ export default function ControllerPage ({ connection, updateConnection }) {
               <IconButton onClick={toggleVideo}>
                 {isVideoOff ? <VideocamOffIcon/> : <VideocamIcon/>}
               </IconButton>
+            </Grid>
+            <Grid item>
+              <Button variant="contained" onClick={() => {setLogging(prev => !prev)}}>Toggle Logs</Button>
+            </Grid>
+            <Grid item>
+              <Box sx={{ width: 200 }}>
+                <Typography id="input-slider" gutterBottom>
+                  Average Latency (ms)
+                </Typography>
+                <Slider
+                  value={typeof averageLatency === 'number' ? averageLatency : 0}
+                  onChange={handleLatencySliderChange}
+                  aria-labelledby="input-slider"
+                />
+              </Box>
+            </Grid>
+            <Grid item>
+              <Input
+                value={averageLatency}
+                size="small"
+                onChange={handleLatencyInputChange}
+                onBlur={handleBlur}
+                inputProps={{
+                  step: 10,
+                  min: 0,
+                  max: 100,
+                  type: 'number',
+                  'aria-labelledby': 'input-slider',
+                }}
+              />
+            </Grid>
+            <Grid item>
+              <Typography id="input-slider" gutterBottom>
+                Jitter:
+              </Typography>
+            </Grid>
+            <Grid item>
+              <Input
+                value={jitter}
+                size="small"
+                onChange={handleJitterInputChange}
+                onBlur={handleJitterBlur}
+                inputProps={{
+                  step: 2,
+                  min: 0,
+                  max: 20,
+                  type: 'number',
+                  'aria-labelledby': 'input-slider',
+                }}
+              />
             </Grid>
           </Grid>
         </Grid>
