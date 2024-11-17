@@ -29,6 +29,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
   const typeSender = 'robotControl'
   const typeRecevier = ['robotVideo']
   const VIDEO_TIMESLICE = 10;
+  const ARTIFICIAL_LATENCY = 15;
 
   // State variables
   const [initMediaSource, setInitMediaSource] = useState(false);
@@ -57,6 +58,14 @@ export default function ControllerPage ({ connection, updateConnection }) {
   const myReceiverID = useRef(null);
   const myReceiverIndex = useRef(null);
   // --
+
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  function getJitter(min, max) {
+    return Math.random() * (max - min) + min
+  }
 
   const showSnackbar = (message) => {
     setSnackbarMessage(message);
@@ -137,11 +146,12 @@ export default function ControllerPage ({ connection, updateConnection }) {
 
           mediaRecorder.current.ondataavailable = (data) => {
             if (data.data.size > 0) {
-              data.data.arrayBuffer().then((buffer) => {
+              data.data.arrayBuffer().then(async (buffer) => {
                 if (videoSenderID) {
                   if (myReceiverIndex != null & mediaSourceBuffers.current[myReceiverIndex.current] != null) {
                     mediaSourceBuffers.current[myReceiverIndex.current].appendBuffer(buffer);
                   }
+                  await sleep(ARTIFICIAL_LATENCY + getJitter(5, 20));
                   corelink.send(videoSenderID, buffer, {type: 'video'});
                 }
               });
@@ -164,7 +174,8 @@ export default function ControllerPage ({ connection, updateConnection }) {
           showSnackbar('Video stopped');
           setIsVideoOff(true);
         }
-      } catch (error) {
+      }
+      catch (error) {
         console.error('Error toggling video:', error);
         showSnackbar('Error toggling video');
       }
@@ -305,13 +316,14 @@ export default function ControllerPage ({ connection, updateConnection }) {
     corelink.on('data', (streamID, data, header) => {
       // console.log('header = ', header);
       // console.log('DATA streamID = ', streamID);
-      if (header.type == 'video') {
-        if (lastReceivedCorelink) {
-          const timeDifference = performance.now() - lastReceivedCorelink;
-          console.log(`Time since corelink data callback last called (FOR VIDEO): ${timeDifference} ms`);
-        }
-        lastReceivedCorelink = performance.now();
-      }
+
+      // if (header.type == 'video') {
+      //   if (lastReceivedCorelink) {
+      //     const timeDifference = performance.now() - lastReceivedCorelink;
+      //     console.log(`Time since corelink data callback last called (FOR VIDEO): ${timeDifference} ms`);
+      //   }
+      //   lastReceivedCorelink = performance.now();
+      // }
 
       if (header.type === 'video' || header.type === 'audio') {
         const index = receiverIDs.findIndex(x => x.streamID === streamID);
@@ -326,7 +338,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
             if (lastAppendTimestamps[index]) {
               const timeDifference = currentTime - lastAppendTimestamps[index];
               console.log(`Time since last append for stream ${streamID}: ${timeDifference} ms`);
-              console.log(`Current length of update buffer is: ${updateBuffers.current[index].length}. Should be 0.`);
+              // console.log(`Current length of update buffer is: ${updateBuffers.current[index].length}. Should be 0.`);
             }
             lastAppendTimestamps[index] = currentTime;
           } catch (e) {
@@ -336,6 +348,9 @@ export default function ControllerPage ({ connection, updateConnection }) {
         } else if (mediaSourceBuffers.current[index]) {
           updateBuffers.current[index].push(data);
           console.log(`Pushed to update buffer, current length of update buffer is: ${updateBuffers.current[index].length}`);
+          if (updateBuffers.current[index].length > 100) {
+            updateBuffers.current[index] = [];
+          }
         } else {
           console.log("Bad. :(");
         }
