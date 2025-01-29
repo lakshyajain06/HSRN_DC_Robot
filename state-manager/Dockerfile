@@ -1,0 +1,51 @@
+FROM debian:bookworm
+
+RUN apt-get update && apt-get install -y locales && rm -rf /var/lib/apt/lists/* \
+    && localedef -i en_US -c -f UTF-8 -A /usr/share/locale/locale.alias en_US.UTF-8
+
+ENV LANG en_US.utf8
+
+RUN apt-get update && \
+    apt-get install -y python3 python3-pip git openssl libssl-dev libwebsockets-dev wget build-essential cmake && \
+    rm -rf /var/lib/apt/lists/* && \
+    git clone https://dev.hsrn.nyu.edu/corelink/corelink-client.git /robot/corelink-client && \
+    git clone https://dev.hsrn.nyu.edu/corelink/external-dependencies.git /robot/external-dependencies && \
+    apt-get upgrade && \
+    apt-get update
+
+# RUN wget https://github.com/Kitware/CMake/releases/download/v3.20.0/cmake-3.20.0.tar.gz && \
+#     tar -zxvf cmake-3.20.0.tar.gz && \
+#     cd cmake-3.20.0 && \
+#     ./bootstrap && \
+#     make && \
+#     make install && \
+#     cd .. && \
+#     rm -rf cmake-3.20.0 cmake-3.20.0.tar.gz
+
+RUN echo '#include <cstring> ' | cat - /robot/corelink-client/cpp/include/core/corelink_network_constants.hpp > temp && mv temp /robot/corelink-client/cpp/include/core/corelink_network_constants.hpp
+
+RUN echo "set(CMAKE_CXX_STANDARD 17)\n \
+          set(CORELINK_LWS_ROOT \"/usr\")\n \
+          set(CORELINK_LWS_INCLUDE_PATH \"${CORELINK_LWS_ROOT}/include/libwebsockets\")\n \
+          set(CORELINK_LWS_LIB_PATH \"${CORELINK_LWS_ROOT}/lib/x86_64-linux-gnu\")\n \
+          set(CORELINK_OPENSSL_ROOT \"/usr\")\n \
+          set(CORELINK_OPENSSL_INCLUDE_PATH \"${CORELINK_OPENSSL_ROOT}/include/openssl\")\n \
+          set(CORELINK_OPENSSL_LIB_PATH \"${CORELINK_OPENSSL_ROOT}/lib/x86_64-linux-gnu\")\n \
+          set(CORELINK_OPENSSL_BIN_PATH \"${CORELINK_OPENSSL_ROOT}/bin\")\n \
+          set(CORELINK_CPP_INC_PATH \"/robot/corelink-client/cpp/include/\") \n \
+          set(CORELINK_CPP_LIB_PATH \"/robot/corelink-client/cpp/build/\") \n \
+          set(CORELINK_ASIO_CPP_PATH \"/robot/external-dependencies/cpp/asio-cpp/v1.24.0\")\n \
+          set(CORELINK_RAPID_JSON_CPP_PATH \"/robot/external-dependencies/cpp\")\n "> /robot/corelink-client/cpp/CMakeListsUser.txt
+
+RUN cd /robot/corelink-client/cpp && \
+    mkdir build && \
+    cd build && \
+    cmake .. && \
+    make
+
+COPY StateManager.h /robot/StateManager.h
+COPY StateManager.cpp /robot/StateManager.cpp
+COPY CMakeLists.txt /robot/CMakeLists.txt
+COPY run.sh /robot/run.sh
+
+CMD ["/robot/run.sh"]
