@@ -1,0 +1,4 @@
+#define MEETINGID_LEN 10
+#define MAX_UID_LEN 25
+
+#define USE_TIME_FOR_MEETINGID

@@ -29,14 +29,62 @@ export default function JoinMeetingModal( {label, title, description, connection
       // prevent default to not reload page
       event.preventDefault();
       const data = new FormData(event.currentTarget);
-      const workspace = data.get('workspace');
-      // add workspace to workspaces array in connection state hook
-      let updatedConn = connection.workspaces;
-      let tags = [];
-      updatedConn.push([workspace, tags]);
-      updateConnection(updatedConn);
-      // navigate to controller
-      navigate('/controller');
+      let server_data = [];
+      // validate meetingID
+      try {
+        const response = await fetch('http://localhost:5000/tmp/save', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+        });
+  
+        if (response.ok) {
+            server_data = await response.json();
+        } else {
+            alert('Something bad happened...');
+        }
+      } catch (error) {
+          console.error('Error saving data:', error);
+      }
+      
+      const entry = server_data.find(entry => data.get('meetingid') === entry.meetingID);
+      if (entry) {
+        console.log("Joining...");
+        const newUser = connection.user;
+        const meetingID = entry.meetingID;
+        try {
+          const response = await fetch('http://localhost:5000/tmp/save', {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ newUser, meetingID })
+          });
+    
+          if (response.ok) {
+              alert('Ready to join!');
+          } else {
+              alert('Something bad happened...');
+          }
+        } catch (error) {
+            console.error('Error saving data:', error);
+        }
+
+        // add workspace to workspaces array in connection state hook
+        let updatedWorkspace = connection.workspaces;
+        let updatedMeetingIDs = connection.meetingIDs;
+        updatedWorkspace.push(entry.workspace);
+        updatedMeetingIDs.push(entry.meetingID);
+        updateConnection({workspaces : updatedWorkspace, meetingIDs : updatedMeetingIDs});
+        updateConnection({activeMeeting : entry.meetingID});
+
+        // navigate to controller
+        console.log(connection);
+        navigate('/controller');
+      } else {
+        alert('Meeting does not exist'); 
+      }
     }
 
     return (
@@ -57,7 +105,7 @@ export default function JoinMeetingModal( {label, title, description, connection
                 {description}
                 </Typography>
                 <Box component="form" onSubmit={joinMeeting} noValidate sx={{ mt: 1 }}>
-                    <TextField
+                    {/* <TextField
                     margin="normal"
                     required
                     fullWidth
@@ -65,6 +113,15 @@ export default function JoinMeetingModal( {label, title, description, connection
                     label="Workspace"
                     name="workspace"
                     autoComplete="Workspace"
+                    autoFocus
+                    /> */}
+                    <TextField
+                    margin="normal"
+                    required
+                    fullWidth
+                    id="meetingid"
+                    label="Meeting ID"
+                    name="meetingid"
                     autoFocus
                     />
                     <Button

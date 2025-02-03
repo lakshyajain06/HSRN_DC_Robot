@@ -3,30 +3,27 @@
 ####
 
 # specify the minimum cmake version required.
-cmake_minimum_required(VERSION 3.1)
+cmake_minimum_required(VERSION 3.21)
 
-# specify project details. this is not fixed, and will change in the future.
-project(corelink-tests VERSION 0.1.0
+project(dc-robot-state-mgmt VERSION 0.1.0
         LANGUAGES C CXX)
 
-# specify the path to the corelink client library
-if (EXISTS "/robot/corelink-client/cpp/CMakeListsUser.txt")
-    include("/robot/corelink-client/cpp/CMakeListsUser.txt")
+if (EXISTS "${PROJECT_SOURCE_DIR}/corelink-client/cpp/CMakeListsUser.txt")
+    include("${PROJECT_SOURCE_DIR}/corelink-client/cpp/CMakeListsUser.txt")
 endif ()
 
-# we use C++11 as a minimum. The client has been compiled with C++ 11, 14 and 17 with warning set as errors.
-# It is being made more robust cross platform as we speak
 set(CMAKE_CXX_STANDARD_REQUIRED True)
-# specify the target name as a variable
+
 set(APP state-manager)
-# prepare the target for build
-add_executable(${APP} StateManager.cpp)
+file(GLOB SRC_FILES "${PROJECT_SOURCE_DIR}/src/*.cpp")
+add_executable(${APP} ${SRC_FILES})
 
 # force treatment of warnings as errors. this saves lives. trust me.
-# target_compile_options(${APP} PRIVATE
-#         $<$<CXX_COMPILER_ID:MSVC>:/W4 /WX>
-#         $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic -Werror -Wno-deprecated-declarations>
-# )
+target_compile_options(${APP} PRIVATE
+        $<$<CXX_COMPILER_ID:MSVC>:/W4 /WX>
+        $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic -Werror -Wno-deprecated-declarations 
+        -Wno-unused-parameter>  # ignore unused parameter warnings
+)
 
 target_compile_definitions(${APP} PUBLIC
         CORELINK_USE_TCP
@@ -37,7 +34,7 @@ target_compile_definitions(${APP} PUBLIC
 
 # Add the include paths that are needed
 target_include_directories(${APP}
-        PUBLIC "${PROJECT_SOURCE_DIR}"
+        PUBLIC "${PROJECT_SOURCE_DIR}/src/headers"
         PUBLIC "${CORELINK_CPP_INC_PATH}"
         PUBLIC "${CORELINK_ASIO_CPP_PATH}"
         PUBLIC "${CORELINK_RAPID_JSON_CPP_PATH}"

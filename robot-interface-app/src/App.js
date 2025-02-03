@@ -1,5 +1,5 @@
 import './styles/App.css';
-import ReactDOM from "react-dom/client";
+// import ReactDOM from "react-dom/client";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import {useState} from 'react';
 import React from 'react';
@@ -13,6 +13,8 @@ function App() {
   const [connection, setConnection] = useState({
     user : 'Test',
     workspaces : [],
+    meetingIDs : [],
+    activeMeeting : ""
   });
 
   // Function to update connection (makes changes to the attributes of connection you want to update, leaves rest the same)
