@@ -20,6 +20,7 @@ function str2ab(str) {
 }
 
 export default function ControllerPage ({ connection, updateConnection }) {
+  console.log(connection);
   // const workspace = 'Holodeck'
   const workspace = 'test-robot';
   const protocol = 'udp'
@@ -28,6 +29,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
   // const datatype = ['robot']
   const typeSender = 'robotControl'
   const typeRecevier = ['robotVideo']
+  const meetingID = connection.activeMeeting;
 
   // State variables
   const [initMediaSource, setInitMediaSource] = useState(false);
@@ -213,15 +215,15 @@ export default function ControllerPage ({ connection, updateConnection }) {
   useEffect(() => {
     const initCorelinkData = async () => {
       await corelink.createSender({
-        workspace: 'test-robot', protocol: 'ws', type: 'browser-video',
+        workspace: 'test-robot', protocol: 'ws', type: 'browser-video', metadata: {meetingID : meetingID}
       }).then((id) => setVideoSenderID(id)).catch(e => console.log(e));
 
       const senderID = await corelink.createSender({
-        workspace: 'test-robot', protocol: 'ws', type: 'robotControl',
+        workspace: 'test-robot', protocol: 'ws', type: 'robotControl', metadata: {meetingID : meetingID}
       }).then((id) => setControlSenderID(id)).catch(e => console.log(e));
 
       await corelink.createSender({
-        workspace: 'test-robot', protocol: 'ws', type: 'browser-audio',
+        workspace: 'test-robot', protocol: 'ws', type: 'browser-audio', metadata: {meetingID : meetingID}
       }).then((id) => setAudioSenderID(id)).catch(e => console.log(e));
 
       await corelink.createReceiver({
@@ -231,21 +233,24 @@ export default function ControllerPage ({ connection, updateConnection }) {
         response.streamList.map(async stream => {
           if (stream.user !== connection.user) {
             try {
-              await corelink.subscribe({ streamIDs: [stream.streamID] });
+              if (stream.meta.meetingID == meetingID) {
+                await corelink.subscribe({ streamIDs: [stream.streamID] });
 
-              const newStream = {
-                streamID: stream.streamID,
-                type: stream.type,
-                meta: stream.meta || '',
-                user: stream.user || '',
-                apps: stream.apps || []
-              };
-
-              setReceiverIDs(prev => {
-                console.log('Current receiverIDs:', prev);
-                console.log('Adding new stream:', newStream);
-                return [...prev, newStream];
-              });
+                const newStream = {
+                  streamID: stream.streamID,
+                  type: stream.type,
+                  meta: stream.meta || '',
+                  user: stream.user || '',
+                  apps: stream.apps || []
+                };
+  
+                setReceiverIDs(prev => {
+                  console.log('Current receiverIDs:', prev);
+                  console.log('Adding new stream:', newStream);
+                  return [...prev, newStream];
+                });
+              }
+             
             } catch (e) {
               console.error('Error subscribing to stream:', e);
             }
@@ -262,21 +267,23 @@ export default function ControllerPage ({ connection, updateConnection }) {
         const existingStream = receiverIDs.find(stream => stream.streamID === data.streamID);
         if (!existingStream && data.streamID !== videoSenderID && data.streamID !== audioSenderID) {
           try {
-            await corelink.subscribe({ streamIDs: [data.streamID] });
-
-            const newStream = {
-              streamID: data.streamID,
-              type: data.type,
-              meta: data.meta || '',
-              user: data.user || '',
-              apps: data.apps || []
-            };
-
-            setReceiverIDs(prev => {
-              console.log('Current receiverIDs:', prev);
-              console.log('Adding new stream:', newStream);
-              return [...prev, newStream];
-            });
+            if (data.meta.meetingID == meetingID) {
+              await corelink.subscribe({ streamIDs: [data.streamID] });
+              
+              const newStream = {
+                streamID: data.streamID,
+                type: data.type,
+                meta: data.meta || '',
+                user: data.user || '',
+                apps: data.apps || []
+              };
+              
+              setReceiverIDs(prev => {
+                console.log('Current receiverIDs:', prev);
+                console.log('Adding new stream:', newStream);
+                return [...prev, newStream];
+              });
+            }
           } catch (e) {
             console.error('Error subscribing to stream:', e);
           }
@@ -499,6 +506,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
       height="100vh"
     >
     <div className='maindiv'>
+      Meeting ID : {meetingID}
       <div id='controls'>
         <div id='dock' className='button'>Dock</div>
         <div id='undock' className='button'>Restart</div>

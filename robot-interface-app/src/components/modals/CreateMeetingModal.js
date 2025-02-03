@@ -1,12 +1,13 @@
 import * as React from 'react';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
+import {Box, Button, Select, MenuItem, InputLabel, FormControl } from '@mui/material';
+// import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import Modal from '@mui/material/Modal';
-import TextField from '@mui/material/TextField';
+// import TextField from '@mui/material/TextField';
 import Paper from '@mui/material/Paper';
 import corelink from "../../corelink.lib"
 import { useNavigate } from 'react-router-dom';
+// import { useEffect } from 'react';
 
 const style = {
   position: 'absolute',
@@ -25,6 +26,7 @@ export default function CreateMeetingModal( {label, title, description, connecti
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
   const navigate = useNavigate();
+  const [workspace, setWorkspace] = React.useState('nyu');
 
   const createMeeting = async (event) => {
     // prevent default to not reload page
@@ -32,13 +34,42 @@ export default function CreateMeetingModal( {label, title, description, connecti
     const data = new FormData(event.currentTarget);
     const workspace = data.get('workspace');
     // add workspace to workspaces array in connection state hook, indicate this user created the meeting
-    let updatedConn = connection.workspaces;
-    let tags = [];
-    tags.push("creator");
-    updatedConn.push([workspace, tags]);
-    updateConnection(updatedConn);
+    let updatedWorkspace = connection.workspaces;
+    let updatedMeetingIDs = connection.meetingIDs;
+    let users = [connection.user];
+    let host = connection.user;
+    
+    // generate meeting ID and save the meeting id in id
+    let meetingID = Date.now().toString(32);
+    try {
+      const response = await fetch('http://localhost:5000/tmp/save', {
+          method: 'POST',
+          headers: {
+              'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ workspace, meetingID, users, host})
+      });
+
+      if (response.ok) {
+          alert('Data saved successfully!');
+      } else {
+          alert('Failed to save data.');
+      }
+    } catch (error) {
+        console.error('Error saving data:', error);
+    }
+    
+    // update metadata
+    updatedWorkspace.push(workspace);
+    updatedMeetingIDs.push(meetingID);
+    updateConnection({workspaces : updatedWorkspace, meetingIDs : updatedMeetingIDs});
+    updateConnection({activeMeeting : meetingID});
     // navigate to controller
     navigate('/controller');
+  }
+
+  const handleWSChange = (event) => {
+    setWorkspace(event.target.value);
   }
 
   return (
@@ -60,16 +91,19 @@ export default function CreateMeetingModal( {label, title, description, connecti
             {description}
           </Typography>
           <Box component="form" onSubmit={createMeeting} noValidate sx={{ mt: 1 }}>
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              id="workspace"
-              label="Workspace"
-              name="workspace"
-              autoComplete="Workspace"
-              autoFocus
-            />
+            <FormControl>
+              <Select
+                required
+                fullWidth
+                id="workspace"
+                name="workspace"
+                value={workspace}
+                onChange={handleWSChange}
+              >
+                <MenuItem value="nyu"> NYU </MenuItem>
+                <MenuItem value="nyu2"> NYU 2 </MenuItem>
+              </Select>
+            </FormControl>
             <Button
             type="submit"
             fullWidth
