@@ -1,5 +1,7 @@
 # Setting Up the Raspberry Pi for the Robot
 
+[Create 3 Official Instructions](https://iroboteducation.github.io/create3_docs/setup/pi4humble/)
+
 ## For Ubuntu 22.04 Desktop
 
 ### 1. Install the OS Image
@@ -11,7 +13,7 @@
 - Modify `config.txt`:
   Add the following line at the end of the file:
   ```ini
-  dtoverlay=dwc2
+  dtoverlay=dwc2,dr_mode=peripheral
   ```
 - Modify `cmdline.txt`:
   - Locate the existing line (it is a single long line).
@@ -60,4 +62,5 @@ Ensure `usb0` appears in the list.
   ros2 topic list
   ```
 
-
+  **⚠️ Important:**
+  - Whenever setting up the controller, you need to restart the robot after plugging the pi in theorem
