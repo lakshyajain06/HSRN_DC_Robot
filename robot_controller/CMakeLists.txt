@@ -1,32 +1,30 @@
-####
-# Author : Sarthak Tickoo (NYU IT HSRN)
-####
+cmake_minimum_required(VERSION 3.8)
+project(robot_controller)
 
-# specify the minimum cmake version required.
-cmake_minimum_required(VERSION 3.1)
-
-# specify project details. this is not fixed, and will change in the future.
-project(corelink-tests VERSION 0.1.0
-        LANGUAGES C CXX)
-
-# specify the path to the corelink client library
 if (EXISTS "/robot/corelink-client/cpp/CMakeListsUser.txt")
     include("/robot/corelink-client/cpp/CMakeListsUser.txt")
 endif ()
 
-# we use C++11 as a minimum. The client has been compiled with C++ 11, 14 and 17 with warning set as errors.
-# It is being made more robust cross platform as we speak
-set(CMAKE_CXX_STANDARD_REQUIRED True)
-# specify the target name as a variable
-set(APP robot-controller)
-# prepare the target for build
-add_executable(${APP} testDocker.cpp)
+# Default to C++14
+if(NOT CMAKE_CXX_STANDARD)
+  set(CMAKE_CXX_STANDARD 14)
+endif()
 
-# force treatment of warnings as errors. this saves lives. trust me.
-# target_compile_options(${APP} PRIVATE
-#         $<$<CXX_COMPILER_ID:MSVC>:/W4 /WX>
-#         $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic -Werror -Wno-deprecated-declarations>
-# )
+if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+find_package(ament_cmake REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(geometry_msgs REQUIRED)
+
+set(APP robot-controller)
+
+
+include_directories(include/robot_controller)
+
+add_executable(${APP} src/RobotControllerMain.cpp src/CorelinkInterface.cpp src/RosInterface.cpp)
+ament_target_dependencies(${APP} rclcpp geometry_msgs)
 
 target_compile_definitions(${APP} PUBLIC
         CORELINK_USE_TCP
@@ -64,4 +62,21 @@ if (WIN32)
     set(LWS_PREFIX "")
 endif (WIN32)
 # specify which libraries need to be linked against our target
-target_link_libraries(${APP} libcorelinkclient.${DYNA_LIB_EXT} ${LWS_PREFIX}websockets.${DYNA_LIB_EXT} libssl.${DYNA_LIB_EXT} libcrypto.${DYNA_LIB_EXT})
+target_link_libraries(${APP} 
+    libcorelinkclient.${DYNA_LIB_EXT} 
+    ${LWS_PREFIX}websockets.${DYNA_LIB_EXT} 
+    libssl.${DYNA_LIB_EXT} 
+    libcrypto.${DYNA_LIB_EXT}
+)
+
+set_target_properties(${APP} PROPERTIES
+    BUILD_WITH_INSTALL_RPATH ON
+    INSTALL_RPATH "${CORELINK_CPP_LIB_PATH}"
+)
+
+
+install(TARGETS
+  ${APP}
+  DESTINATION lib/${PROJECT_NAME})
+
+ament_package()

@@ -3,7 +3,7 @@ FROM ros:humble
 RUN apt-get update && apt-get install -y locales && rm -rf /var/lib/apt/lists/* \
     && localedef -i en_US -c -f UTF-8 -A /usr/share/locale/locale.alias en_US.UTF-8
 
-ENV LANG en_US.utf8
+ENV LANG=en_US.utf8
 
 RUN apt-get update && \
     apt-get install -y python3-pip git openssl libssl-dev build-essential && \
@@ -50,12 +50,21 @@ RUN cd /robot/corelink-client/cpp && \
     cmake .. && \
     make
 
+RUN mkdir -p /robot/ros_ws/src && \
+    cd /robot/ros_ws/src && \
+    bash -c "source /opt/ros/humble/setup.bash && ros2 pkg create --build-type ament_cmake --license Apache-2.0 robot_controller"
 
-COPY testDocker.cpp /robot/testDocker.cpp
-COPY CMakeLists.txt /robot/CMakeLists.txt
-COPY run.sh /robot/run.sh
 
-RUN cd robot && ./run.sh
+COPY src /robot/ros_ws/src/robot_controller/src
+COPY include /robot/ros_ws/src/robot_controller/include/robot_controller
 
-WORKDIR /robot/corelink-build
-CMD ["./robot-controller"]
+COPY CMakeLists.txt /robot/ros_ws/src/robot_controller/CMakeLists.txt
+
+
+SHELL ["/bin/bash", "-c"]
+
+WORKDIR /robot/ros_ws
+RUN source /opt/ros/humble/setup.bash && \
+    rosdep install -i --from-path src --rosdistro humble -y && \
+    colcon build --packages-select robot_controller
+
