@@ -63,4 +63,4 @@ Ensure `usb0` appears in the list.
   ```
 
   **⚠️ Important:**
-  - Whenever setting up the controller, you need to restart the robot after plugging the pi in theorem
+  - Whenever setting up the controller, you need to restart the robot after plugging the in the pi
