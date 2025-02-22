@@ -137,18 +137,62 @@ const corelink = {};
 
   control.connect = async (IP, port) => (new Promise(async (resolve, reject) => {
     try {
-      // eslint-disable-next-line no-undef
-      control.client = new WebSocket(`wss://${IP}:${port}/`)
+        control.client = new WebSocket(`wss://${IP}:${port}/`);
     } catch (e) {
-      reject(e)
+        return reject(e);
     }
+
     control.client.onerror = (e) => {
-      reject(e)
+        return reject(e);
     };
-    control.client.binaryType = 'arraybuffer'
+
+    control.client.binaryType = "arraybuffer";
 
     control.client.onopen = () => {
-      resolve()
+        console.log("WebSocket connected to", IP, port);
+
+        // Ensure request is only available after WebSocket is open
+        control.request = async (data) => {
+            if (!control.client || control.client.readyState !== WebSocket.OPEN) {
+                console.error("Error: WebSocket is not open. Cannot send request.");
+                return Promise.reject("WebSocket not open");
+            }
+
+            if (debug) console.log("Sending request:", data);
+
+            return new Promise(async (resolve, reject) => {
+                const wdata = data;
+                wdata.ID = control.ID++;
+                let retries = 5;
+
+                control.client.addEventListener("message", async (content) => {
+                    const parsed = await parseJson(content.data).catch((e) => reject(e));
+                    if (!parsed) return;
+                    for (let i = 0; i < parsed.length; i++) {
+                        retries--;
+                        if ("ID" in parsed[i] && parsed[i].ID === wdata.ID) {
+                            delete parsed[i].ID;
+                            if (debug) console.log("Parsed response:", parsed[i]);
+                            if ("statusCode" in parsed[i]) {
+                                if (parsed[i].statusCode === 0) {
+                                    resolve(parsed[i]);
+                                } else {
+                                    reject(new Error(`${parsed[i].message} (${parsed[i].statusCode})`));
+                                }
+                            } else {
+                                reject(new Error("No status code in response."));
+                            }
+                        }
+                        if (retries === 0) reject(new Error("Server did not respond."));
+                    }
+                });
+
+                control.client.send(JSON.stringify(wdata));
+                if (debug) console.log("Request sent:", JSON.stringify(wdata));
+            });
+        };
+
+        resolve();
     }
 
     control.request = async (data) => {

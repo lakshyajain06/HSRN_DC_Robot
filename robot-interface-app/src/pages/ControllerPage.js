@@ -71,25 +71,38 @@ function ControllerPageContent ({ connection, updateConnection }) {
     displayInput
   } = useRobotControls();
 
-
   useEffect(() => {
     const handleBeforeUnload = (ev) => {
-      ev.preventDefault();
+        ev.preventDefault();
 
-      // end media recorders and tracks
-      unloadAV();
-      // disconnect all senders and receivers
-      unloadCorelink();
-      
-      return ev.returnValue = 'Are you sure you want to close?';
+        // Ensure that control and unloadCorelink are properly initialized before calling them
+        if (typeof unloadAV === "function") {
+            unloadAV();
+        } else {
+            console.warn("unloadAV is not a function or not initialized.");
+        }
+
+        if (typeof unloadCorelink === "function") {
+            try {
+                unloadCorelink();
+            } catch (error) {
+                console.error("Error in unloadCorelink:", error);
+            }
+        } else {
+            console.warn("unloadCorelink is not a function or not initialized.");
+        }
+
+        return (ev.returnValue = "Are you sure you want to close?");
     };
 
     window.addEventListener("beforeunload", handleBeforeUnload);
 
     return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
+        window.removeEventListener("beforeunload", handleBeforeUnload);
     };
-  }, [receiverIDs, unloadAV, unloadCorelink]);
+}, [receiverIDs, unloadAV, unloadCorelink]);
+
+
 
 
   useEffect(() => {
