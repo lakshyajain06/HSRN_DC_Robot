@@ -15,6 +15,21 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
     updateBuffers
   } = useMeeting();
 
+
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  // Latency will now be centered around average artificial latency, and we can specify variance through jitter
+  // (think sampling from a normal distribution with mean of {averageLatency} and variance of {jitter})
+  function getLatency(mean, variance) {
+    let u = 1 - Math.random();
+    let v = Math.random();
+    let z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    let standardDeviation = Math.sqrt(variance);
+    return Math.max(z * standardDeviation + mean, 0);
+  }
+
   const VIDEO_TIMESLICE = 10;
   const MAX_LATENCY = 100;
 
@@ -78,6 +93,7 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
                 mediaSourceBuffers.current[index] = event.currentTarget.addSourceBuffer('audio/webm;codecs=opus');
               } else {
                 mediaSourceBuffers.current[index] = event.currentTarget.addSourceBuffer('video/webm;codecs=vp9');
+                mediaSourceBuffers.current[index].mode = "sequence";
               }
               updateBuffers.current[index] = [];
               mediaSourceBuffers.current[index].addEventListener('updateend', () => {
@@ -155,11 +171,11 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
             audioMediaRecorder.current.start(10);
             showSnackbar('Audio started');
             setIsAudioMuted(false);
-          } else if (audioMediaRecorder.current.state === 'paused') {
-            console.log('Resuming audioMediaRecorder');
-            audioMediaRecorder.current.resume();
-            showSnackbar('Audio resumed');
-            setIsAudioMuted(false);
+          // } else if (audioMediaRecorder.current.state === 'paused') {
+          //   console.log('Resuming audioMediaRecorder');
+          //   audioMediaRecorder.current.resume();
+          //   showSnackbar('Audio resumed');
+          //   setIsAudioMuted(false);
           } else {
             console.log('Stopping audioMediaRecorder');
             audioMediaRecorder.current.stop();
@@ -193,13 +209,12 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
   
             mediaRecorder.current.ondataavailable = (data) => {
               if (data.data.size > 0) {
-                data.data.arrayBuffer().then((buffer) => {
-                  if (videoSenderID) {
-                    if (myReceiverIndex != null & mediaSourceBuffers.current[myReceiverIndex.current] != null) {
-                      mediaSourceBuffers.current[myReceiverIndex.current].appendBuffer(buffer);
-                    }
-                    corelink.send(videoSenderID, buffer, {type: 'video'});
+                data.data.arrayBuffer().then(async (buffer) => {
+                  if (myReceiverIndex != null & mediaSourceBuffers.current[myReceiverIndex.current] != null) {
+                    mediaSourceBuffers.current[myReceiverIndex.current].appendBuffer(buffer);
                   }
+                  await sleep(getLatency(averageLatency, jitter));
+                  corelink.send(videoSenderID, buffer, {type: 'video'});
                 });
               }
             };
@@ -230,7 +245,7 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
 
       // Note: Move this to a separate component if adding complexity
     const renderMediaComponent = (streamID, i) => {
-      console.log('renderMediaComponent', receiverIDs[i].type);
+      // console.log('renderMediaComponent', receiverIDs[i].type);
       if (receiverIDs[i].type === 'browser-video') {
         return <Grid item xs={4}>
           <video width="400px" ref={addToRefs} autoPlay muted></video>
