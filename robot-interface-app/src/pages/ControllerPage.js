@@ -7,6 +7,11 @@ import MicOffIcon from '@mui/icons-material/MicOff';
 import VideocamIcon from '@mui/icons-material/Videocam';
 import VideocamOffIcon from '@mui/icons-material/VideocamOff';
 import IconButton from "@mui/material/IconButton";
+import Button from '@mui/material/Button';
+import Slider from '@mui/material/Slider';
+import Typography from '@mui/material/Typography';
+import MuiInput from '@mui/material/Input';
+import { styled } from '@mui/material/styles';
 
 import useSnackbar from '../hooks/Snackbar';
 import useCorelink from '../hooks/Corelink';
@@ -32,6 +37,8 @@ function ControllerPageContent ({ connection, updateConnection }) {
   // const datatype = ['robot']
   const typeSender = 'robotControl'
   const typeReceiver = ['robotVideo']
+  const Input = styled(MuiInput)`width: 42px;`;
+
 
   let meetingID = "";
   if (connection.activeMeeting === null) {
@@ -60,10 +67,11 @@ function ControllerPageContent ({ connection, updateConnection }) {
   } = useCorelink({connection, mediaRecorder, audioMediaRecorder, streamMeta});
   
   const { 
-    toggleAudio, toggleVideo,
-    isAudioMuted, isVideoOff,
+    toggleAudio, toggleVideo, setLogging,
+    handleLatencySliderChange, handleLatencyInputChange, handleBlur, handleJitterBlur, handleJitterInputChange,
+    isAudioMuted, isVideoOff, jitter, averageLatency,
     unloadAV, 
-    renderMediaComponent
+    renderMediaComponent,
   }  = useAVControls({mediaRecorder, audioMediaRecorder});
 
   const {
@@ -162,8 +170,59 @@ function ControllerPageContent ({ connection, updateConnection }) {
             </Grid>
           </Grid>
         </Grid>
-        <Grid item
-        >
+
+        <Grid item>
+          <Button variant="contained" onClick={() => {setLogging(prev => !prev)}}>Toggle Logs</Button>
+        </Grid>
+        <Grid item>
+          <Box sx={{ width: 200 }}>
+            <Typography id="input-slider" gutterBottom>
+              Average Latency (ms)
+            </Typography>
+            <Slider
+              value={typeof averageLatency === 'number' ? averageLatency : 0}
+              onChange={handleLatencySliderChange}
+              aria-labelledby="input-slider"
+            />
+          </Box>
+        </Grid>
+        <Grid item>
+          <Input
+            value={averageLatency}
+            size="small"
+            onChange={handleLatencyInputChange}
+            onBlur={handleBlur}
+            inputProps={{
+              step: 10,
+              min: 0,
+              max: 100,
+              type: 'number',
+              'aria-labelledby': 'input-slider',
+            }}
+          />
+        </Grid>
+        <Grid item>
+          <Typography id="input-slider" gutterBottom>
+            Jitter:
+          </Typography>
+        </Grid>
+        <Grid item>
+          <Input
+            value={jitter}
+            size="small"
+            onChange={handleJitterInputChange}
+            onBlur={handleJitterBlur}
+            inputProps={{
+              step: 2,
+              min: 0,
+              max: 20,
+              type: 'number',
+              'aria-labelledby': 'input-slider',
+            }}
+          />
+        </Grid>
+
+        <Grid item>
           <Box
             sx={{
               mr: 15,

@@ -15,9 +15,16 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
     updateBuffers
   } = useMeeting();
 
+  const VIDEO_TIMESLICE = 10;
+  const MAX_LATENCY = 100;
+
   // State
   const [isAudioMuted, setIsAudioMuted] = useState(true);
   const [isVideoOff, setIsVideoOff] = useState(true);
+  const [isLogging, setLogging] = useState(false);
+  const [averageLatency, setAverageLatency] = useState(0);
+  const [jitter, setJitter] = useState(0);
+
 
   // Refs
   // const sourceBuffer = useRef([]);
@@ -29,6 +36,30 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
 
   // Hooks
   const { showSnackbar } = useSnackbar();
+
+  const handleLatencySliderChange = (event, newValue) => {
+    setAverageLatency(newValue);
+  };
+  const handleLatencyInputChange = (event) => {
+    setAverageLatency(event.target.value === '' ? 0 : Number(event.target.value));
+  };
+  const handleBlur = () => {
+    if (averageLatency < 0) {
+      setAverageLatency(0);
+    } else if (averageLatency > MAX_LATENCY) {
+      setAverageLatency(MAX_LATENCY);
+    }
+  };
+
+  const handleJitterInputChange = (event) => {
+    setJitter(event.target.value === '' ? 0 : Number(event.target.value));
+  };
+  const handleJitterBlur = () => {
+    if (jitter < 0) {
+      setJitter(0);
+    }
+  };
+
   
 
   useEffect(() => {
@@ -157,7 +188,7 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
   
             mediaRecorder.current = new MediaRecorder(stream, {
               videoBitsPerSecond: 50000,
-              mimeType: 'video/webm;codecs=vp9',
+              mimeType: 'video/webm; codecs=vp9, opus',
             });
   
             mediaRecorder.current.ondataavailable = (data) => {
@@ -174,7 +205,7 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
             };
   
             console.log('Starting MediaRecorder');
-            mediaRecorder.current.start(1000);
+            mediaRecorder.current.start(VIDEO_TIMESLICE);
             showSnackbar('Video started');
             setIsVideoOff(false);
           } else if (mediaRecorder.current.state === 'paused') {
@@ -223,8 +254,9 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
 
 
     return {
-      toggleAudio, toggleVideo,
-      isAudioMuted, isVideoOff,
+      toggleAudio, toggleVideo, setLogging,
+      handleLatencySliderChange, handleLatencyInputChange, handleBlur, handleJitterBlur, handleJitterInputChange,
+      isAudioMuted, isVideoOff, jitter, averageLatency,
       videoStreamRef, audioStreamRef,
       myReceiverIndex,
 
