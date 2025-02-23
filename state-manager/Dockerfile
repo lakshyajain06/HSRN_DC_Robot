@@ -8,7 +8,7 @@ ENV LANG=en_US.utf8
 RUN apt-get update && \
     apt-get install -y python3 python3-pip git openssl libssl-dev libwebsockets-dev wget build-essential cmake && \
     # Install gdb for development
-    apt-get install -y gdb && \
+    apt-get install -y gdb curl && \
     rm -rf /var/lib/apt/lists/* && \
     git clone https://dev.hsrn.nyu.edu/corelink/corelink-client.git /robot/corelink-client && \
     git clone https://dev.hsrn.nyu.edu/corelink/external-dependencies.git /robot/external-dependencies && \
@@ -49,10 +49,14 @@ RUN cd /robot/corelink-client/cpp && \
     make
 
 COPY src/ robot/src
+COPY .ENV /robot/.ENV
 COPY CMakeLists.txt /robot/CMakeLists.txt
 COPY run.sh /robot/run.sh
 
-EXPOSE 8080
+EXPOSE 20010
+EXPOSE 20011
+EXPOSE 20012
+EXPOSE 20013
 
 RUN echo '#!/bin/bash' | cat - /robot/run.sh > temp && mv temp /robot/run.sh
 # Remove Windows line endings

@@ -12,11 +12,17 @@ if (EXISTS "${PROJECT_SOURCE_DIR}/corelink-client/cpp/CMakeListsUser.txt")
     include("${PROJECT_SOURCE_DIR}/corelink-client/cpp/CMakeListsUser.txt")
 endif ()
 
+
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
 set(APP state-manager)
 file(GLOB SRC_FILES "${PROJECT_SOURCE_DIR}/src/*.cpp")
 add_executable(${APP} ${SRC_FILES})
+
+if (EXISTS "${PROJECT_SOURCE_DIR}/.ENV")
+    include("${PROJECT_SOURCE_DIR}/.ENV")
+    target_compile_definitions(${APP} PRIVATE HOST_IP="${HOST_IP}")
+endif ()
 
 # force treatment of warnings as errors. this saves lives. trust me.
 target_compile_options(${APP} PRIVATE

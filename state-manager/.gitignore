@@ -237,3 +237,5 @@ artifacts
 
 # Data files
 data/
+
+.env

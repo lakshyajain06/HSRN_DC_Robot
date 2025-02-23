@@ -1,10 +1,19 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import "../styles/LandingPage.css"
 import CreateMeetingModal from "../components/modals/CreateMeetingModal"
 import JoinMeetingModal from "../components/modals/JoinMeetingModal"
 import Typography from '@mui/material/Typography';
+import { useNavigate } from 'react-router-dom';
 
 export default function LandingPage( {connection, updateConnection} ){
+    
+    const navigate = useNavigate();
+    useEffect(() => {
+        if (!connection.senderID) {
+            navigate('/prelanding');
+        }
+    }, []);
+
     return (
         <div>
             <div>

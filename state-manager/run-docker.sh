@@ -1,12 +1,15 @@
 #!/bin/bash
 
-docker build -t robot .
-
-if [[ "$1" = "run" ]]
+if [[ "$1" = "prune" ]]
 then
-    docker run --rm -it robot:latest
+    docker image prune -f
 else 
-    docker run --rm -it robot:latest bash
-fi
+    docker build -t robot .
 
-docker image prune -f
+    if [[ "$1" = "run" ]]
+    then
+        docker run --rm -it robot:latest
+    else 
+        docker run --rm -it robot:latest bash
+    fi
+fi
