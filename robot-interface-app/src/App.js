@@ -5,6 +5,7 @@ import {useState} from 'react';
 import React from 'react';
 import ControllerPage from './pages/ControllerPage';
 import SignInPage from './pages/SignInPage';
+import PreLandingPage from './pages/PreLandingPage';
 import LandingPage from './pages/LandingPage';
 import NoPage from './pages/NoPage';
 
@@ -14,7 +15,8 @@ function App() {
     user : 'Test',
     workspaces : [],
     meetingIDs : [],
-    activeMeeting : ""
+    activeMeeting : "",
+    senderID: ""
   });
 
   // Function to update connection (makes changes to the attributes of connection you want to update, leaves rest the same)
@@ -31,6 +33,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path = "/" element={<SignInPage connection={connection} updateConnection={updateConnection}/>} />
+        <Route path="/prelanding" element={<PreLandingPage connection={connection} updateConnection={updateConnection}/>} />
         <Route path="/landing" element={<LandingPage connection={connection} updateConnection={updateConnection}/>} />
         <Route path="/controller" element={<ControllerPage connection={connection} updateConnection={updateConnection}/>} />
         <Route path="*" element={<NoPage />} />

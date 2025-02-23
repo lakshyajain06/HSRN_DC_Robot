@@ -5,7 +5,7 @@ import Typography from '@mui/material/Typography';
 import Modal from '@mui/material/Modal';
 // import TextField from '@mui/material/TextField';
 import Paper from '@mui/material/Paper';
-import corelink from "../../corelink.lib"
+import corelink from "../../corelink.lib";
 import { useNavigate } from 'react-router-dom';
 // import { useEffect } from 'react';
 
@@ -21,12 +21,13 @@ const style = {
   p: 4,
 };
 
+
 export default function CreateMeetingModal( {label, title, description, connection, updateConnection}) {
   const [open, setOpen] = React.useState(false);
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
   const navigate = useNavigate();
-  const [workspace, setWorkspace] = React.useState('nyu');
+  const [workspace, setWorkspace] = React.useState('Holodeck');
 
   const createMeeting = async (event) => {
     // prevent default to not reload page
@@ -39,26 +40,49 @@ export default function CreateMeetingModal( {label, title, description, connecti
     let users = [connection.user];
     let host = connection.user;
     
-    // generate meeting ID and save the meeting id in id
+    // generate meeting ID for now
     let meetingID = Date.now().toString(32);
-    try {
-      const response = await fetch('http://localhost:5000/tmp/save', {
-          method: 'POST',
-          headers: {
-              'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ workspace, meetingID, users, host})
-      });
+    
+    /** HANDSHAKE START **/
 
-      if (response.ok) {
-          alert('Data saved successfully!');
-      } else {
-          alert('Failed to save data.');
-      }
-    } catch (error) {
-        console.error('Error saving data:', error);
+    let response = "";
+    let sender = connection.senderID;
+
+    const run = async () => {
+      try {
+        if (sender) {
+          let msg = "createMeeting";
+          let header = {
+            user: connection.user
+          }
+          console.log("Sending: " + JSON.stringify(msg) + " from " + sender);
+          
+          let buffer = new TextEncoder().encode(msg);
+          response = await corelink.send(sender, buffer, header);
+        }
+      } catch (err) {
+        console.log(err);
+      }  
     }
     
+    if (connection.user) {  // Connected to client
+      run();
+    }
+
+    let statemgmt_stream = await corelink.listStreams({workspaces: workspace, types: 'statemgmt'}).catch((err) => { console.log(err) });
+    if (statemgmt_stream.senderList.length == 0) {
+      console.log("Statemgmt not found.")
+    } else {
+      console.log("Statemgmt Stream: " + JSON.stringify(statemgmt_stream.senderList)); // streamID
+    }
+    
+    meetingID = response;
+    if (sender) {
+      meetingID = sender;
+    }
+    
+/** HANDSHAKE END **/
+
     // update metadata
     updatedWorkspace.push(workspace);
     updatedMeetingIDs.push(meetingID);
@@ -100,8 +124,8 @@ export default function CreateMeetingModal( {label, title, description, connecti
                 value={workspace}
                 onChange={handleWSChange}
               >
-                <MenuItem value="nyu"> NYU </MenuItem>
-                <MenuItem value="nyu2"> NYU 2 </MenuItem>
+                <MenuItem value="Holodeck"> Holodeck </MenuItem>
+                <MenuItem value="Infinite"> Infinite </MenuItem>
               </Select>
             </FormControl>
             <Button
