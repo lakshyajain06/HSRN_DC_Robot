@@ -24,6 +24,13 @@ set(APP robot-controller)
 include_directories(include/robot_controller)
 
 add_executable(${APP} src/RobotControllerMain.cpp src/CorelinkInterface.cpp src/RosInterface.cpp)
+
+if (EXISTS "${PROJECT_SOURCE_DIR}/.env")
+    include("${PROJECT_SOURCE_DIR}/.env")
+    target_compile_definitions(${APP} PRIVATE HOST_IP="${HOST_IP}")
+endif ()
+
+
 ament_target_dependencies(${APP} rclcpp geometry_msgs)
 
 target_compile_definitions(${APP} PUBLIC
