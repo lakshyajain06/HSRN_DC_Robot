@@ -25,6 +25,7 @@ RUN mkdir /robot/external-dependencies/cpp/libwebsockets/build && \
 #edit corelink library
 RUN echo '#include <cstring> ' | cat - /robot/corelink-client/cpp/include/core/corelink_network_constants.hpp > temp && mv temp /robot/corelink-client/cpp/include/core/corelink_network_constants.hpp
 COPY corelink_client_connection_info.hpp /robot/corelink-client/cpp/include/core/corelink_client_connection_info.hpp
+COPY corelink_client_request_response_handlers.hpp /robot/corelink-client/cpp/include/core/corelink_client_request_response_handlers.hpp
 
 #set up cmake directories
 ARG ARCH=x86_64-linux-gnu
@@ -59,6 +60,7 @@ COPY src /robot/ros_ws/src/robot_controller/src
 COPY include /robot/ros_ws/src/robot_controller/include/robot_controller
 
 COPY CMakeLists.txt /robot/ros_ws/src/robot_controller/CMakeLists.txt
+COPY .env /robot/ros_ws/src/robot_controller/.env
 
 
 SHELL ["/bin/bash", "-c"]

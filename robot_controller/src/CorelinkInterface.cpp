@@ -185,7 +185,7 @@ void CorelinkInterface::addOnUpdateHandler()
                         in<std::string> msg,
                         in<std::shared_ptr<corelink::client::request_response::responses::corelink_server_response_base>> response)
                     {
-                        if (response->status_code != 0) {
+                        if (response->status_code == 0) {
                             std::cout << "Subscribed to stream id: " << on_update_response->stream_id << "\n";
                         } else {
                             std::cout << "Subscribe failed. 1\n";
