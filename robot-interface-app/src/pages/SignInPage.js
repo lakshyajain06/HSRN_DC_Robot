@@ -1,129 +1,66 @@
 import React from 'react';
-import { useEffect } from 'react';
-import corelink from "../corelink.lib"
-import "../styles/App.css"
+import { Box, Container, TextField, Button, Typography, Link } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
+import { Link as RouterLink } from 'react-router-dom';
+import logo from '../img/HighSpeedResearchNetwork_white.png';
 
-// MUI Imports
-import Avatar from '@mui/material/Avatar';
-import Button from '@mui/material/Button';
-import CssBaseline from '@mui/material/CssBaseline';
-import TextField from '@mui/material/TextField';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import Checkbox from '@mui/material/Checkbox';
-import Link from '@mui/material/Link';
-import Grid from '@mui/material/Grid';
-import Box from '@mui/material/Box';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
-import Typography from '@mui/material/Typography';
-import Container from '@mui/material/Container';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
-import Snackbar from '@mui/material/Snackbar';
-import IconButton from '@mui/material/IconButton';
-import CloseIcon from '@mui/icons-material/Close';
-
-import {useNavigate} from "react-router-dom"
-
-const defaultTheme = createTheme();
-
-export default function SignInPage({ connection, updateConnection }) {
-  const [open, setOpen] = React.useState(false);
-  const [error, setError] = React.useState("");
-  const vertical = 'top';
-  const horizontal = 'center';
-  const navigate = useNavigate();
-  let showError = false;
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    for (const field of data.entries()) {
-      const [fieldname, fieldvalue] = field;
-      if (fieldvalue == "") {
-        console.log("NULL FIELD VALUE")
-        setError('Field values can not be null.')
-        setOpen(true);
-        return
-      }
-    }
-    let credentials = {
-      username : data.get('username'),
-      password : data.get('password'),
-    }
-    let configs = {
-      ControlIP : data.get('host'),
-      ControlPort : 20012,
-    }
-    try {
-      await corelink.connect(credentials, configs);
-      let updatedUser = {'user' : data.get('username')}
-      updateConnection(updatedUser)
-      navigate("/landing");
-
-    } catch (error) {
-      console.log("ERROR caught:", error)
-      if (error.currentTarget instanceof WebSocket) {
-        setError('Error logging in: Invalid host.')
-      }
-      else {
-        setError('Error logging in: Please check your credentials.');
-      }
-      setOpen(true);
-    }
-    return;
-  };
-
-  const handleClose = (event, reason) => {
-    if (reason === 'clickaway') {
-      return;
-    }
-
-    setOpen(false);
-  };
-
-  const action = (
-    <React.Fragment>
-      <IconButton
-        size="small"
-        aria-label="close"
-        color="inherit"
-        onClick={handleClose}
-      >
-        <CloseIcon fontSize="small" />
-      </IconButton>
-    </React.Fragment>
-  );
+const SignInForm = () => {
+  const theme = useTheme();
 
   return (
-    <ThemeProvider theme={defaultTheme}>
-      <Container component="main" maxWidth="xs">
-        <CssBaseline />
+    <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      {/* Banner */}
+      <Box sx={{ 
+        width: '100%', 
+        backgroundColor: '#57068c', 
+        padding: theme.spacing(2),
+        display: 'flex',
+        alignItems: 'center'
+      }}>
+        <Box
+          component="img"
+          src={logo}
+          alt="Logo"
+          sx={{
+            height: 40,
+            marginLeft: theme.spacing(4)
+          }}
+        />
+      </Box>
+
+      {/* Content */}
+      <Container maxWidth="sm" sx={{ 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center',
+        flex: 1,
+        py: theme.spacing(4)
+      }}>
         <Box
           sx={{
-            marginTop: 8,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
+            width: '100%',
+            maxWidth: 400,
+            textAlign: 'center',
+            padding: theme.spacing(4),
+            backgroundColor: '#fff',
+            boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.1)',
+            borderRadius: theme.spacing(1),
           }}
         >
-          <Typography component="h1" variant="h4">
-            Data Center Robot
+          <Typography component="h1" variant="h5" sx={{ fontWeight: 'bold', marginBottom: theme.spacing(2) }}>
+            Sign In for Data Center Robot
           </Typography>
-          <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
-            <LockOutlinedIcon />
-          </Avatar>
-          <Typography component="h1" variant="h5">
-            Sign in
-          </Typography>
-          <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 1 }}>
+          <Box component="form" noValidate sx={{ mt: 1 }}>
             <TextField
               margin="normal"
               required
               fullWidth
-              id="username"
-              label="Username"
-              name="username"
-              autoComplete="Username"
+              id="email"
+              label="Email"
+              name="email"
+              autoComplete="email"
               autoFocus
+              sx={{ marginBottom: theme.spacing(2) }}
             />
             <TextField
               margin="normal"
@@ -134,36 +71,34 @@ export default function SignInPage({ connection, updateConnection }) {
               type="password"
               id="password"
               autoComplete="current-password"
-            />
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              name="host"
-              label="Host"
-              type="text"
-              id="Host"
-              autoComplete="current-host"
+              sx={{ marginBottom: theme.spacing(2) }}
             />
             <Button
               type="submit"
               fullWidth
               variant="contained"
-              sx={{ mt: 3, mb: 2 }}
+              sx={{
+                backgroundColor: '#57068c',
+                '&:hover': {
+                  backgroundColor: '#450573',
+                },
+                padding: theme.spacing(1.5),
+                marginBottom: theme.spacing(2),
+              }}
             >
               Sign In
             </Button>
-            <Snackbar
-              anchorOrigin = {{vertical, horizontal}}
-              open={open}
-              autoHideDuration={5000}
-              onClose={handleClose}
-              message={error}
-              action={action}
-            />
+            <Typography>
+              Don't have an account?{' '}
+              <RouterLink to="/signup" style={{ textDecoration: 'none', color: '#57068c' }}>
+                Sign up
+              </RouterLink>
+            </Typography>
           </Box>
         </Box>
       </Container>
-    </ThemeProvider>
+    </Box>
   );
-}
+};
+
+export default SignInForm;
