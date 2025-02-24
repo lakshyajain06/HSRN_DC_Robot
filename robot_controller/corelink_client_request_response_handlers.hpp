@@ -969,18 +969,15 @@ namespace corelink
                                 [](in<std::shared_ptr<corelink_client_control_channel_descriptor>> control_channel_descriptor,
                                    in<std::shared_ptr<request_response::requests::corelink_server_request_base>> parameters)
                                 {
-                                        std::cout << "subscribe fun c started\n";
                                     auto stream_info_request = std::static_pointer_cast<request_response::requests::modify_stream_subscription_request>(
                                             parameters);
                                     utils::json json;
-                                    std::cout << "reached 1\n";
                                     auto request_params = std::map<std::string, std::string>(
                                             {
                                                     {"function", "subscribe"},
                                                     {"token",    control_channel_descriptor->auth_token}
                                             });
                                 
-                                        std::cout << "reached 2\n";
                                     json.append(request_params);
                                     json.append("receiverID", stream_info_request->receiver_id);
                                     json.append("streamIDs", stream_info_request->stream_ids);
@@ -999,23 +996,17 @@ namespace corelink
                                         {
                                             auto modified_streams = response_data()["streamList"].GetArray();
 
-                                    std::cout << "reached 5\n";
                                             for (auto &stream: modified_streams)
                                             {
-                                                std::cout << "reached a\n";
                                                 request_response::responses::stream_info s;
                                                 s.stream_id = stream.HasMember("streamID") ? stream["streamID"].GetInt()
                                                                                            : 0;
-                                                std::cout << "stream id is: " << stream["streamID"].GetInt() << "\n";
-                                                std::cout << "reached b\n";
+
                                                 s.type = stream.HasMember("type") ? stream["type"].GetString() : "";
 
-                                                std::cout << "reached c\n";
                                                 rapidjson::StringBuffer buffer;
                                                 rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
                                                 stream["meta"].Accept(writer);
-                                                std::cout << "meta is: " << buffer.GetString() << "\n";
-                                                std::cout << "reached c#\n";
                                                 // s.meta = stream.HasMember("meta") ? stream["meta"].GetString() : "";
 
                                                 s.user = stream.HasMember("user") ? buffer.GetString() : "";
