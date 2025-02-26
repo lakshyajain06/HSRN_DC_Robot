@@ -27,6 +27,7 @@ const useCorelink = ({connection, mediaRecorder, audioMediaRecorder, metadata}) 
 
     useEffect(() => {
         const initCorelinkData = async () => {
+            
             await corelink.createSender({
                 workspace: 'test-robot', protocol: 'ws', type: 'browser-video', meta: metadata
             }).then((id) => setVideoSenderID(id)).catch(e => console.log(e));

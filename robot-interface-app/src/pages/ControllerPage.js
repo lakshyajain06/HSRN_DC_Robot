@@ -72,24 +72,51 @@ function ControllerPageContent ({ connection, updateConnection }) {
   } = useRobotControls();
 
 
-  useEffect(() => {
+  useEffect(() => { // new handle before unload
     const handleBeforeUnload = (ev) => {
       ev.preventDefault();
-
-      // end media recorders and tracks
+  
+      // Stop and clear media recorders
+      if (mediaRecorder.current) {
+        mediaRecorder.current.stop();
+        mediaRecorder.current = null;
+      }
+  
+      if (audioMediaRecorder.current) {
+        audioMediaRecorder.current.stop();
+        audioMediaRecorder.current = null;
+      }
+  
+      // Clear video sources
+      if (videoElement.current) {
+        videoElement.current.srcObject = null;
+      }
+  
+      // Clear MediaSource
+      if (mediaSource.current) {
+        mediaSource.current.endOfStream();
+        mediaSource.current = null;
+      }
+  
+      // Reset receiverIDs
+      setReceiverIDs([]);
+  
+      // Unload AV and disconnect Corelink streams
       unloadAV();
-      // disconnect all senders and receivers
       unloadCorelink();
-      
-      return ev.returnValue = 'Are you sure you want to close?';
+  
+      return (ev.returnValue = "Are you sure you want to leave?");
     };
-
+  
     window.addEventListener("beforeunload", handleBeforeUnload);
-
+  
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, [receiverIDs, unloadAV, unloadCorelink]);
+  
+
+  
 
 
   useEffect(() => {

@@ -135,6 +135,23 @@ const corelink = {};
   //   }))
   // }
 
+  //prototype function for control.request
+
+  control.request = async (data) => {
+    console.warn("Warning: control.request called before connect(). Connecting now...");
+
+    // Ensure connection before sending request
+    
+    await control.connect("corelink.hpc.nyu.edu", 10012)
+        .then(() => console.log("Connected to Corelink server"))
+        .catch((e) => console.error("Connection failed:", e));
+        
+
+    // Retry the request after connection is established
+    return control.request(data);
+};
+
+
   control.connect = async (IP, port) => (new Promise(async (resolve, reject) => {
     try {
       // eslint-disable-next-line no-undef
@@ -368,6 +385,10 @@ const corelink = {};
 
       const request = `{"function":"sender","workspace":"${workOptions.workspace}","proto":"${workOptions.protocol}","IP":"${sourceIP}","port":0,"alert":${workOptions.alert},"type":"${workOptions.type}","meta":${JSON.stringify(workOptions.metadata)},"from":"${workOptions.from}","token":"${token}"}`
       const content = await control.request(JSON.parse(request)).catch((e) => reject(e))
+      //await control.connect("corelink.hpc.nyu.edu", 10012);  // Ensure connection
+      //const response = await control.request({ function: "someFunction" });
+      //console.log("Request successful:", response);
+
       if (debug) console.log('CreateSender Result:', content)
 
       if ('streamID' in content) senderStreams[content.streamID] = []
