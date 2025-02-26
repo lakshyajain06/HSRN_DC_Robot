@@ -20,8 +20,16 @@ float& RosInterface::getRefY()
 void RosInterface::timer_callback()
 {
     auto cmd = geometry_msgs::msg::Twist();
-    cmd.linear.x = vel_y;
-    cmd.angular.z = vel_x;
+    if (std::abs(vel_x) > std::abs(vel_y))
+    {
+        cmd.linear.x = vel_x;
+        cmd.linear.y = 0;
+    }
+    else
+    {
+        cmd.linear.x = 0;
+        cmd.linear.y = vel_y;
+    }
 
     std::cout << "publishing linear: " << vel_y << ", angular: " << vel_x << std::endl;
 
