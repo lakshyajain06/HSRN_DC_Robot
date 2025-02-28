@@ -55,6 +55,12 @@ Ensure `usb0` appears in the list.
   nmcli connection modify usb0 connection.autoconnect yes
   ```
 
+#### Step 3: Start Connection
+
+  ```bash
+  nmcli connection up usb0
+  ```
+
 ### 5. Final Steps
 - With the Raspberry Pi plugged in, restart the robot from the web application.
 - Test the setup with:
