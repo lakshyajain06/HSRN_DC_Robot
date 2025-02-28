@@ -1,15 +1,9 @@
 #!/bin/bash
 
-if [[ "$1" = "prune" ]]
+if [[ "$1" = "build" ]]
 then
+    docker-compose -p robot build
     docker image prune -f
-else 
-    docker build -t robot .
-
-    if [[ "$1" = "run" ]]
-    then
-        docker run --rm -it robot:latest
-    else 
-        docker run --rm -it robot:latest bash
-    fi
+else
+    docker-compose -p robot run --rm state-manager bash
 fi

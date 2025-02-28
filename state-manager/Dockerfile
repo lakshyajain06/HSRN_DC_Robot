@@ -15,15 +15,6 @@ RUN apt-get update && \
     apt-get upgrade && \
     apt-get update
 
-# RUN wget https://github.com/Kitware/CMake/releases/download/v3.20.0/cmake-3.20.0.tar.gz && \
-#     tar -zxvf cmake-3.20.0.tar.gz && \
-#     cd cmake-3.20.0 && \
-#     ./bootstrap && \
-#     make && \
-#     make install && \
-#     cd .. && \
-#     rm -rf cmake-3.20.0 cmake-3.20.0.tar.gz
-
 RUN echo '#include <cstring> ' | cat - /robot/corelink-client/cpp/include/core/corelink_network_constants.hpp > temp && mv temp /robot/corelink-client/cpp/include/core/corelink_network_constants.hpp
 
 ARG ARCH=x86_64-linux-gnu
@@ -48,9 +39,6 @@ RUN cd /robot/corelink-client/cpp && \
     cmake .. && \
     make
 
-COPY src/ robot/src
-COPY .ENV /robot/.ENV
-COPY CMakeLists.txt /robot/CMakeLists.txt
 COPY run.sh /robot/run.sh
 
 EXPOSE 20010
@@ -58,9 +46,9 @@ EXPOSE 20011
 EXPOSE 20012
 EXPOSE 20013
 
+WORKDIR /robot
+
 RUN echo '#!/bin/bash' | cat - /robot/run.sh > temp && mv temp /robot/run.sh
 # Remove Windows line endings
 RUN if [ "$(uname -m)" = "x86_64" ]; then sed -i 's/\r$//' /robot/run.sh; fi
 RUN chmod +x /robot/run.sh
-
-CMD ["/robot/run.sh", "run"]
