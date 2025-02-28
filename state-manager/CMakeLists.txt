@@ -19,9 +19,13 @@ set(APP state-manager)
 file(GLOB SRC_FILES "${PROJECT_SOURCE_DIR}/src/*.cpp")
 add_executable(${APP} ${SRC_FILES})
 
-if (EXISTS "${PROJECT_SOURCE_DIR}/.ENV")
-    include("${PROJECT_SOURCE_DIR}/.ENV")
-    target_compile_definitions(${APP} PRIVATE HOST_IP="${HOST_IP}")
+if (EXISTS "${PROJECT_SOURCE_DIR}/cmake.env")
+    include("${PROJECT_SOURCE_DIR}/cmake.env")
+    target_compile_definitions(${APP} PRIVATE 
+        HOST_IP="${HOST_IP}"
+        USERNAME="${USERNAME}"
+        PASSWORD="${PASSWORD}"
+        )
 endif ()
 
 # force treatment of warnings as errors. this saves lives. trust me.

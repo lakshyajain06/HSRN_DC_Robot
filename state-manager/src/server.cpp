@@ -10,8 +10,10 @@
 #define UNUSED(x) (void)(x)
 #define print_delim std::cout << "-------------------------------------------\n"
 
-#ifndef HOST_IP
+#ifndef HOST_IP // Keep compiler happy
 #define HOST_IP "127.0.0.1"
+#define USERNAME ""
+#define PASSWORD ""
 #endif
 
 #define TCP_CONTROL_PORT 20010
@@ -171,7 +173,7 @@ public:
 
     void connect_and_authenticate() {
         if (!client.init_protocols()) {
-            std::cerr <<  "Failed to initialize protocol information. Please contact corelink development";
+            std::cerr <<  "Failed to initialize protocol information. Please contact corelink development" << std::endl;
         } else {
             std::cout << "Initialized protocol information" << std::endl;
         };
@@ -572,8 +574,8 @@ int main() {
     std::cout << "HOST_IP = " << HOST_IP << "\n";
 
     server.set_info(
-        "Testuser1",
-        "Testpassword",
+        USERNAME,
+        PASSWORD,
         HOST_IP, TCP_CONTROL_PORT
     );
 

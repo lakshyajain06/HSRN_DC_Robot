@@ -15,8 +15,10 @@ cmake -B $BUILD_DIR -S . -DCMAKE_CXX_COMPILER=$CPP_COMPILER -DCMAKE_C_COMPILER=$
 
 cmake --build $BUILD_DIR
 
-if [[ "$1" = "run" ]]
+if [[ "$1" = "build-only" ]]
 then
-    ./$BUILD_DIR/state-manager run
+    echo "Build complete."
+else
+    ./$BUILD_DIR/state-manager
 fi
 
