@@ -1,12 +1,13 @@
 import * as React from 'react';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
+import {Box, Button, Select, MenuItem, InputLabel, FormControl } from '@mui/material';
+// import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import Modal from '@mui/material/Modal';
-import TextField from '@mui/material/TextField';
+// import TextField from '@mui/material/TextField';
 import Paper from '@mui/material/Paper';
-import corelink from "../../corelink.lib"
+import corelink from "../../corelink.lib";
 import { useNavigate } from 'react-router-dom';
+// import { useEffect } from 'react';
 
 const style = {
   position: 'absolute',
@@ -20,11 +21,13 @@ const style = {
   p: 4,
 };
 
+
 export default function CreateMeetingModal( {label, title, description, connection, updateConnection}) {
   const [open, setOpen] = React.useState(false);
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
   const navigate = useNavigate();
+  const [workspace, setWorkspace] = React.useState('Holodeck');
 
   const createMeeting = async (event) => {
     // prevent default to not reload page
@@ -32,13 +35,65 @@ export default function CreateMeetingModal( {label, title, description, connecti
     const data = new FormData(event.currentTarget);
     const workspace = data.get('workspace');
     // add workspace to workspaces array in connection state hook, indicate this user created the meeting
-    let updatedConn = connection.workspaces;
-    let tags = [];
-    tags.push("creator");
-    updatedConn.push([workspace, tags]);
-    updateConnection(updatedConn);
+    let updatedWorkspace = connection.workspaces;
+    let updatedMeetingIDs = connection.meetingIDs;
+    let users = [connection.user];
+    let host = connection.user;
+    
+    // generate meeting ID for now
+    let meetingID = Date.now().toString(32);
+    
+    /** HANDSHAKE START **/
+
+    let response = "";
+    let sender = connection.senderID;
+
+    const run = async () => {
+      try {
+        if (sender) {
+          let msg = "createMeeting";
+          let header = {
+            user: connection.user
+          }
+          console.log("Sending: " + JSON.stringify(msg) + " from " + sender);
+          
+          let buffer = new TextEncoder().encode(msg);
+          response = await corelink.send(sender, buffer, header);
+        }
+      } catch (err) {
+        console.log(err);
+      }  
+    }
+    
+    if (connection.user) {  // Connected to client
+      run();
+    }
+
+    let statemgmt_stream = await corelink.listStreams({workspaces: workspace, types: 'statemgmt'}).catch((err) => { console.log(err) });
+    if (statemgmt_stream.senderList.length == 0) {
+      console.log("Statemgmt not found.")
+    } else {
+      console.log("Statemgmt Stream: " + JSON.stringify(statemgmt_stream.senderList)); // streamID
+    }
+    
+    meetingID = response;
+    if (sender) {
+      meetingID = sender;
+    }
+    
+/** HANDSHAKE END **/
+
+    // update metadata
+    updatedWorkspace.push(workspace);
+    updatedMeetingIDs.push(meetingID);
+    updateConnection({workspaces : updatedWorkspace, meetingIDs : updatedMeetingIDs});
+    updateConnection({activeMeeting : meetingID});
     // navigate to controller
     navigate('/controller');
+  }
+
+  const handleWSChange = (event) => {
+    setWorkspace(event.target.value);
   }
 
   return (
@@ -60,16 +115,19 @@ export default function CreateMeetingModal( {label, title, description, connecti
             {description}
           </Typography>
           <Box component="form" onSubmit={createMeeting} noValidate sx={{ mt: 1 }}>
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              id="workspace"
-              label="Workspace"
-              name="workspace"
-              autoComplete="Workspace"
-              autoFocus
-            />
+            <FormControl>
+              <Select
+                required
+                fullWidth
+                id="workspace"
+                name="workspace"
+                value={workspace}
+                onChange={handleWSChange}
+              >
+                <MenuItem value="Holodeck"> Holodeck </MenuItem>
+                <MenuItem value="Infinite"> Infinite </MenuItem>
+              </Select>
+            </FormControl>
             <Button
             type="submit"
             fullWidth

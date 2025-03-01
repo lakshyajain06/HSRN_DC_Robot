@@ -1,0 +1,19 @@
+services:
+  state-manager:
+    image: state-manager:latest
+    container_name: state-manager
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./src:/robot/src
+      - ./CMakeLists.txt:/robot/CMakeLists.txt
+      - ./cmake.env:/robot/cmake.env
+    environment:
+      - LANG=en_US.utf8
+    ports:
+      - "20010:20010"
+      - "20011:20011"
+      - "20012:20012"
+      - "20013:20013"
+    restart: no

@@ -1,5 +1,4 @@
 import React, {useState, useEffect, useRef, useCallback} from 'react';
-import corelink from "../corelink.lib"
 import { Joystick } from 'react-joystick-component';
 import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
@@ -8,186 +7,80 @@ import MicOffIcon from '@mui/icons-material/MicOff';
 import VideocamIcon from '@mui/icons-material/Videocam';
 import VideocamOffIcon from '@mui/icons-material/VideocamOff';
 import IconButton from "@mui/material/IconButton";
-import Snackbar from "@mui/material/Snackbar";
 
-function str2ab(str) {
-  const buf = new window.ArrayBuffer(str.length) // 2 bytes for each char
-  const bufView = new window.Uint8Array(buf)
-  for (let i = 0; i < str.length; i += 1) {
-    bufView[i] = str.charCodeAt(i)
-  }
-  return buf
+import useSnackbar from '../hooks/Snackbar';
+import useCorelink from '../hooks/Corelink';
+import useAVControls from '../hooks/AVControls';
+import useRobotControls from '../hooks/RobotControls';
+
+import {MeetingProvider, useMeeting} from '../contexts/MeetingContext';
+
+export default function ControllerPage({ connection, updateConnection }) {
+  return (
+    <MeetingProvider>
+      <ControllerPageContent connection={connection} updateConnection={updateConnection}/>
+    </MeetingProvider>
+  );
 }
 
-export default function ControllerPage ({ connection, updateConnection }) {
-  // const workspace = 'Holodeck'
-  const workspace = 'test-robot';
+function ControllerPageContent ({ connection, updateConnection }) {
+  // const workspace = 'test-robot';
+  const workspace = connection.workspace;
   const protocol = 'udp'
   const config = { username: 'Testuser', password: 'Testpassword', host:'corelink.hpc.nyu.edu', port: 20012 }
   // const config = { username: 'Testuser', password: 'Testpassword', host:'127.0.0.1', port: 20012 }
   // const datatype = ['robot']
   const typeSender = 'robotControl'
-  const typeRecevier = ['robotVideo']
+  const typeReceiver = ['robotVideo']
 
-  // State variables
-  const [initMediaSource, setInitMediaSource] = useState(false);
-  const [videoSenderID, setVideoSenderID] = useState(null);
-  const [audioSenderID, setAudioSenderID] = useState(null);
-  const [controlSenderID, setControlSenderID] = useState(null);
-  const [receiverIDs, setReceiverIDs] = useState([]);
-  const [isAudioMuted, setIsAudioMuted] = useState(true);
-  const [isVideoOff, setIsVideoOff] = useState(true);
-  const [snackbarMessage, setSnackbarMessage] = useState('');
-  const [isSnackbarOpen, setIsSnackbarOpen] = useState(false);
-  const [authenticated, setAuthenticated] = useState(false);
-
-  // Refs
-  const mediaSource = useRef();
-  const videoElement = useRef(null);
-  const mediaSourceBuffers = useRef([]);
-  const mediaSources = useRef([]);
-  const updateBuffers = useRef([]);
-  const mediaRefs = useRef([]);
-  const audioStreamRef = useRef(null);
-  const videoStreamRef = useRef(null);
-  const sourceBuffer = useRef([]);
-  const mediaRecorder = useRef(null);
-  const audioMediaRecorder = useRef(null);
-  const myReceiverID = useRef(null);
-  const myReceiverIndex = useRef(null);
-  // --
-
-  const showSnackbar = (message) => {
-    setSnackbarMessage(message);
-    setIsSnackbarOpen(true);
+  let meetingID = "";
+  if (connection.activeMeeting === null) {
+    console.log("No active meeting found");
+  } else {
+    meetingID = connection.activeMeeting;
   }
 
-  const handleSnackbarClose = () => setIsSnackbarOpen(false);
+  const { 
+    receiverIDs, setReceiverIDs,
+    initMediaSource, setInitMediaSource
+  } = useMeeting();
 
-  const toggleAudio = useCallback(async () => {
-    if (audioSenderID) {
-      try {
-        if (!audioMediaRecorder.current || audioStreamRef.current.getTracks().every(track => track.readyState === 'ended')) {
-          audioStreamRef.current?.getTracks().forEach(track => track.stop());
-          const stream = await navigator.mediaDevices.getUserMedia({audio: true});
-          audioStreamRef.current = stream;
+  // State variables
+  const mediaRecorder = useRef(null);
+  const audioMediaRecorder = useRef(null);
+  const videoElement = useRef(null);
+  const mediaSource = useRef(null);
 
-          if (audioMediaRecorder.current) {
-            audioMediaRecorder.current.stream.getTracks().forEach(track => track.stop());
-          }
+  const streamMeta = {meetingID: meetingID};
 
-          audioMediaRecorder.current = new MediaRecorder(stream, {
-            audioBitsPerSecond: 128000,
-            mimeType: 'audio/webm',
-          });
-          audioMediaRecorder.current.ondataavailable = (data) => {
-            if (data.data.size > 0) {
-              data.data.arrayBuffer().then((buffer) => {
-                if (audioSenderID) {
-                  corelink.send(audioSenderID, buffer, {type: 'audio'});
-                }
-              });
-            }
-          };
+  // Hooks
+  const { SnackbarComponent } = useSnackbar();
+  const {
+    unloadCorelink
+  } = useCorelink({connection, mediaRecorder, audioMediaRecorder, streamMeta});
+  
+  const { 
+    toggleAudio, toggleVideo,
+    isAudioMuted, isVideoOff,
+    unloadAV, 
+    renderMediaComponent
+  }  = useAVControls({mediaRecorder, audioMediaRecorder});
 
-          console.log('Starting audioMediaRecorder');
-          audioMediaRecorder.current.start(10);
-          showSnackbar('Audio started');
-          setIsAudioMuted(false);
-        } else if (audioMediaRecorder.current.state === 'paused') {
-          console.log('Resuming audioMediaRecorder');
-          audioMediaRecorder.current.resume();
-          showSnackbar('Audio resumed');
-          setIsAudioMuted(false);
-        } else {
-          console.log('Stopping audioMediaRecorder');
-          audioMediaRecorder.current.stop();
-          audioStreamRef.current.getTracks().forEach(track => track.stop());
-          showSnackbar('Video stopped');
-          setIsAudioMuted(true);
-        }
-      } catch (error) {
-        console.error('Error toggling audio:', error);
-        showSnackbar('Error toggling audio');
-      }
-    }
-  }, [isAudioMuted, audioSenderID]);
+  const {
+    handleStart, handleMove, handleStop,
+    displayInput
+  } = useRobotControls();
 
-  const toggleVideo = useCallback(async () => {
-    if (videoSenderID) {
-      try {
-        if (!mediaRecorder.current || videoStreamRef.current.getTracks().every(track => track.readyState === 'ended')) {
-          videoStreamRef.current?.getTracks().forEach(track => track.stop());
-          const stream = await navigator.mediaDevices.getUserMedia({video: true});
-          videoStreamRef.current = stream;
-
-          if (mediaRecorder.current) {
-            mediaRecorder.current.stream.getTracks().forEach(track => track.stop());
-          }
-
-          mediaRecorder.current = new MediaRecorder(stream, {
-            videoBitsPerSecond: 50000,
-            mimeType: 'video/webm;codecs=vp9',
-          });
-
-          mediaRecorder.current.ondataavailable = (data) => {
-            if (data.data.size > 0) {
-              data.data.arrayBuffer().then((buffer) => {
-                if (videoSenderID) {
-                  if (myReceiverIndex != null & mediaSourceBuffers.current[myReceiverIndex.current] != null) {
-                    mediaSourceBuffers.current[myReceiverIndex.current].appendBuffer(buffer);
-                  }
-                  corelink.send(videoSenderID, buffer, {type: 'video'});
-                }
-              });
-            }
-          };
-
-          console.log('Starting MediaRecorder');
-          mediaRecorder.current.start(1000);
-          showSnackbar('Video started');
-          setIsVideoOff(false);
-        } else if (mediaRecorder.current.state === 'paused') {
-          console.log('Resuming MediaRecorder');
-          mediaRecorder.current.resume();
-          showSnackbar('Video resumed');
-          setIsVideoOff(false);
-        } else {
-          console.log('Stopping MediaRecorder');
-          mediaRecorder.current.stop();
-          videoStreamRef.current.getTracks().forEach(track => track.stop());
-          showSnackbar('Video stopped');
-          setIsVideoOff(true);
-        }
-      } catch (error) {
-        console.error('Error toggling video:', error);
-        showSnackbar('Error toggling video');
-      }
-    }
-  }, [isVideoOff, videoSenderID]);
 
   useEffect(() => {
     const handleBeforeUnload = (ev) => {
       ev.preventDefault();
 
-      if (mediaRecorder.current && mediaRecorder.current.state !== 'inactive') {
-        mediaRecorder.current.stop();
-      }
-
-      if (audioMediaRecorder.current && audioMediaRecorder.current.state !== 'inactive') {
-        audioMediaRecorder.current.stop();
-      }
-
-      videoStreamRef.current?.getTracks().forEach(track => track.stop());
-      audioStreamRef.current?.getTracks().forEach(track => track.stop());
-
-      corelink.disconnect({types: 'browser-video'});
-      corelink.disconnect({types: 'browser-audio'});
-      corelink.disconnect({types: 'robotControl'});
-      corelink.disconnect({workspaces: 'Holodeck'});
-      corelink.disconnect({workspaces: 'test-robot', types: 'robotControl'});
-      corelink.disconnect({types: 'browser-video', workspaces: 'test-robot'});
-      corelink.disconnect({types: 'browser-audio', workspaces: 'test-robot'});
+      // end media recorders and tracks
+      unloadAV();
+      // disconnect all senders and receivers
+      unloadCorelink();
+      
       return ev.returnValue = 'Are you sure you want to close?';
     };
 
@@ -196,11 +89,11 @@ export default function ControllerPage ({ connection, updateConnection }) {
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
-  }, [receiverIDs]);
+  }, [receiverIDs, unloadAV, unloadCorelink]);
+
 
   useEffect(() => {
     if (!initMediaSource) {
-      corelink.setDebug(false);
       mediaSource.current = new MediaSource();
       videoElement.current.src = URL.createObjectURL(mediaSource.current);
       mediaSource.current.addEventListener('sourceopen', run);
@@ -208,297 +101,19 @@ export default function ControllerPage ({ connection, updateConnection }) {
 
     // mediaSource.addEventListener('sourceopen', run)
 
-  }, []);
-
-  useEffect(() => {
-    const initCorelinkData = async () => {
-      await corelink.createSender({
-        workspace: 'test-robot', protocol: 'ws', type: 'browser-video',
-      }).then((id) => setVideoSenderID(id)).catch(e => console.log(e));
-
-      const senderID = await corelink.createSender({
-        workspace: 'test-robot', protocol: 'ws', type: 'robotControl',
-      }).then((id) => setControlSenderID(id)).catch(e => console.log(e));
-
-      await corelink.createSender({
-        workspace: 'test-robot', protocol: 'ws', type: 'browser-audio',
-      }).then((id) => setAudioSenderID(id)).catch(e => console.log(e));
-
-      await corelink.createReceiver({
-        workspace: "test-robot", protocol: "ws", echo: true, alert: true, subscribe: false
-      }).then(response => {
-        myReceiverID.current = response.streamID;
-        response.streamList.map(async stream => {
-          if (stream.user !== connection.user) {
-            try {
-              await corelink.subscribe({ streamIDs: [stream.streamID] });
-
-              const newStream = {
-                streamID: stream.streamID,
-                type: stream.type,
-                meta: stream.meta || '',
-                user: stream.user || '',
-                apps: stream.apps || []
-              };
-
-              setReceiverIDs(prev => {
-                console.log('Current receiverIDs:', prev);
-                console.log('Adding new stream:', newStream);
-                return [...prev, newStream];
-              });
-            } catch (e) {
-              console.error('Error subscribing to stream:', e);
-            }
-          }
-        });
-        setReceiverIDs(response.streamList)
-      }).catch(e => console.log(e));
-
-      // await corelink.addWorkspace("test-robot");
-    }
-
-    corelink.on('receiver', async (data) => {
-      if (data.streamID && (data.type === 'browser-video' || data.type === 'browser-audio')) {
-        const existingStream = receiverIDs.find(stream => stream.streamID === data.streamID);
-        if (!existingStream && data.streamID !== videoSenderID && data.streamID !== audioSenderID) {
-          try {
-            await corelink.subscribe({ streamIDs: [data.streamID] });
-
-            const newStream = {
-              streamID: data.streamID,
-              type: data.type,
-              meta: data.meta || '',
-              user: data.user || '',
-              apps: data.apps || []
-            };
-
-            setReceiverIDs(prev => {
-              console.log('Current receiverIDs:', prev);
-              console.log('Adding new stream:', newStream);
-              return [...prev, newStream];
-            });
-          } catch (e) {
-            console.error('Error subscribing to stream:', e);
-          }
-        } else {
-          console.log(`Stream ${data.streamID} already exists or is own sender`);
-        }
+    async function run() {
+      if (!initMediaSource) {
+        setInitMediaSource(true);
       }
-    });
-
-    corelink.on('sender', async (data) => {
-      if (mediaRecorder.current) {
-        mediaRecorder.current.stop();
-        mediaRecorder.current.start(1000);
-      }
-      if (audioMediaRecorder.current) {
-        audioMediaRecorder.current.stop();
-        audioMediaRecorder.current.start(10);
-      }
-    });
-
-    corelink.on('data', (streamID, data, header) => {
-      if (header.type === 'video' || header.type === 'audio') {
-        const index = receiverIDs.findIndex(x => x.streamID === streamID);
-        if (mediaSourceBuffers.current[index]
-            && !mediaSourceBuffers.current[index].updating
-            && updateBuffers.current[index].length === 0
-            && mediaSources.current[index].readyState === 'open'
-        ) {
-          try {
-            mediaSourceBuffers.current[index].appendBuffer(data);
-          } catch (e) {
-            console.log('videoElement error = ', mediaRefs.current[index].error);
-            console.log(e)
-          };
-        } else if (mediaSourceBuffers.current[index]) {
-          updateBuffers.current[index].push(data);
-        }
-      }
-    });
-
-
-    if (initMediaSource && receiverIDs.length === 0) initCorelinkData();
-  }, [initMediaSource, receiverIDs]);
-
-  useEffect(() => {
-    setInterval(() => {
-      if (controlSenderID) {
-        corelink.send(controlSenderID, str2ab(JSON.stringify({ left: wheels.current.l, right: wheels.current.r })), {type: 'robot-control'})
-      }
-    }, 50)
-  }, [controlSenderID]);
-
-  useEffect(() => {
-    const setupRxMediaBuffers = async () => {
-      for (let i = 0; i < receiverIDs.length; i++) {
-        if (!mediaSources.current[i] && mediaRefs.current[i]) {
-          if (receiverIDs[i].streamID === videoSenderID) {
-            myReceiverIndex.current = i;
-          }
-          mediaSources.current[i] = new MediaSource();
-          mediaRefs.current[i].src = URL.createObjectURL(mediaSources.current[i]);
-          mediaSources.current[i].addEventListener('sourceopen', ((index) => (event) => {
-            if (event.currentTarget.readyState === 'open' && !mediaSourceBuffers.current[index]) {
-              if (receiverIDs[index].type === 'browser-audio') {
-                mediaSourceBuffers.current[index] = event.currentTarget.addSourceBuffer('audio/webm;codecs=opus');
-              } else {
-                mediaSourceBuffers.current[index] = event.currentTarget.addSourceBuffer('video/webm;codecs=vp9');
-              }
-              updateBuffers.current[index] = [];
-              mediaSourceBuffers.current[index].addEventListener('updateend', () => {
-                // Space reserved for future use
-              });
-            }
-          })(i));
-        }
-      }
-
-      corelink.on('stale', (msg) => {
-        for (let i = 0; i < receiverIDs.length; i++) {
-          if (receiverIDs[i].streamID === msg.streamID
-            && (receiverIDs[i].type === 'browser-video' || receiverIDs[i].type === 'browser-audio')) {
-            if (mediaSources.current[i] && mediaSources.current[i].readyState === 'open') {
-              mediaSources.current[i].removeSourceBuffer(mediaSourceBuffers.current[i]);
-            }
-            mediaSources.current.splice(i, 1);
-            mediaRefs.current.splice(i, 1);
-            mediaSourceBuffers.current.splice(i, 1);
-            updateBuffers.current.splice(i, 1);
-          }
-        }
-        setReceiverIDs(receiverIDs.filter((obj) => {
-          return obj.streamID !== msg.streamID;
-        }));
-      });
     }
-
-    if (receiverIDs.length > 0 && initMediaSource) setupRxMediaBuffers();
-  }, [receiverIDs, initMediaSource])
-
-  // state that tracks all keys that are currently pressed
-  const keys = useRef([])
-
-  useEffect(() => {
-    const a = window.addEventListener("keydown", (e) => {
-      if (keys.current.includes(e.code)) return;
-      keys.current = [...keys.current, e.code];
-    })
-    const b = window.addEventListener("keyup", (e) => {
-      keys.current = keys.current.filter((v) => v !== e.code);
-    })
-
-    return () => {
-      window.removeEventListener(a, b);
-    }
-  }, [])
-
-  const input = useRef({l: 0,r: 0}); // wasd input; the target speed
-  const wheels = useRef({l: 0, r: 0}); // the "actual speed"
-  const [displayWheels, setDisplayWheels] = useState({l: 0, r:0})
-  const displayWheelsRef = useRef({l: 0, r: 0});
-
-  const joystickInput = useRef({x:0, y:0}) // Keeps track of pos of the joystick component (-1 to 1)
-  const [displayInput, setDisplayInput] = useState({x: 0, y: 0})
-  const displayInputRef = useRef({l: 0, r: 0});
-
-
-  // When the component mounts, create an interval
-  // This interval updates the input
-  useEffect(() => {
-    const i = setInterval(() => {
-        const SPEED_MULT = 700
-        const SLOWDOWN_RATE = 0.35
-
-        let forwardMotion = 0
-        let turningMotion = 0 // positive --> clockwise
-
-        if (joystickInput.current.x || joystickInput.current.y) {
-          // if we're using the joystick
-          forwardMotion = joystickInput.current.y;
-          turningMotion = joystickInput.current.x;
-        } else {
-          // ostherwise, if we're using the keyboard
-          const TURN_MULTIPLIER = 0.7
-          if (keys.current.includes("ArrowUp") || keys.current.includes("KeyW")) { forwardMotion += 1; }
-          if (keys.current.includes("ArrowLeft") || keys.current.includes("KeyA")) { turningMotion -= TURN_MULTIPLIER; }
-          if (keys.current.includes("ArrowDown") || keys.current.includes("KeyS")) { forwardMotion -= 1; }
-          if (keys.current.includes("ArrowRight") || keys.current.includes("KeyD")) { turningMotion += TURN_MULTIPLIER; }
-
-          // scale forward motion down based on turning
-          forwardMotion *= 1 / (1 + Math.abs(turningMotion) * 0.7);
-        }
-
-        // now compute wheel speeds from forward/turning motion
-        input.current.l = SPEED_MULT * (forwardMotion + turningMotion)
-        input.current.r = SPEED_MULT * (forwardMotion - turningMotion)
-
-        // actual speed goes SLOWDOWN_RATE towards the target speed
-        wheels.current.l = wheels.current.l + SLOWDOWN_RATE * (input.current.l - wheels.current.l)
-        wheels.current.r = wheels.current.r + SLOWDOWN_RATE * (input.current.r - wheels.current.r)
-        if (Math.abs(wheels.current.l) < 4) wheels.current.l = 0
-        if (Math.abs(wheels.current.r) < 4) wheels.current.r = 0
-
-        /* setDisplayWheels({
-          ...wheels.current
-        }) */
-
-    }, 50)
-
-    // on unmount, make sure to get clean up the interval
-    return () => {
-      clearInterval(i)
-    }
-  }, [])
-
-
-  async function run() {
-    if (!initMediaSource) {
-      setInitMediaSource(true);
-    }
-  }
-
-  // event --> IJoystickUpdateEvent
-  const handleMove = (event) => {
-    joystickInput.current.x = event.x;
-    joystickInput.current.y = event.y;
-  };
-  const handleStop = (event) => {
-    joystickInput.current.x = 0;
-    joystickInput.current.y = 0;
-  };
-  const handleStart = (event) => {
-    joystickInput.current.x = event.x;
-    joystickInput.current.y = event.y;
-  };
-
-  const addToRefs = el => {
-    if (el && mediaRefs.current && !mediaRefs.current.includes(el)) {
-      mediaRefs.current.push(el);
-    }
-  };
-
-  const renderMediaComponent = (streamID, i) => {
-    if (receiverIDs[i].type === 'browser-video') {
-      return <Grid item xs={4}>
-        <video width="400px" ref={addToRefs} autoPlay muted></video>
-      </Grid>
-    } else if (receiverIDs[i].type === 'browser-audio') {
-      return <>
-        <audio controls hidden autoPlay ref={addToRefs}></audio>
-      </>
-    } else {
-      return <>
-        <video width="0px" height="0px" ref={addToRefs}></video>
-      </>
-    }
-  }
+  }, [initMediaSource, setInitMediaSource, mediaSource]);
 
   return (
     <Box
       height="100vh"
     >
     <div className='maindiv'>
+      Meeting ID : {meetingID}
       <div id='controls'>
         <div id='dock' className='button'>Dock</div>
         <div id='undock' className='button'>Restart</div>
@@ -578,13 +193,7 @@ export default function ControllerPage ({ connection, updateConnection }) {
               </Grid>
             </Grid>
           </Box>
-          <Snackbar
-              anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
-              open={isSnackbarOpen}
-              autoHideDuration={3000}
-              onClose={handleSnackbarClose}
-              message={snackbarMessage}
-          />
+          {SnackbarComponent}
         </Grid>
       </Grid>
     </Box>
