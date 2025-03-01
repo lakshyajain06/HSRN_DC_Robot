@@ -47,6 +47,7 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
   const audioStreamRef = useRef(null);
   const videoStreamRef = useRef(null);
   const myReceiverIndex = useRef(null);
+  const currentTimeRef = useRef(performance.now());
   // --
 
   // Hooks
@@ -171,16 +172,17 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
             audioMediaRecorder.current.start(10);
             showSnackbar('Audio started');
             setIsAudioMuted(false);
-          // } else if (audioMediaRecorder.current.state === 'paused') {
-          //   console.log('Resuming audioMediaRecorder');
-          //   audioMediaRecorder.current.resume();
-          //   showSnackbar('Audio resumed');
-          //   setIsAudioMuted(false);
+          } else if (audioMediaRecorder.current.state === 'paused') {
+            console.log('Resuming audioMediaRecorder');
+            audioMediaRecorder.current.resume();
+            showSnackbar('Audio resumed');
+            setIsAudioMuted(false);
           } else {
             console.log('Stopping audioMediaRecorder');
             audioMediaRecorder.current.stop();
             audioStreamRef.current.getTracks().forEach(track => track.stop());
-            showSnackbar('Video stopped');
+
+            showSnackbar('Audio stopped');
             setIsAudioMuted(true);
           }
         } catch (error) {
@@ -190,6 +192,7 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
       }
     }, [isAudioMuted, audioSenderID, audioMediaRecorder, showSnackbar]);
   
+
     const toggleVideo = useCallback(async () => {
       if (videoSenderID) {
         try {
@@ -208,6 +211,13 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
             });
   
             mediaRecorder.current.ondataavailable = (data) => {
+              if (isLogging) {
+                const newTime = performance.now();
+                const timeDifference = newTime - currentTimeRef.current;
+                console.log(`Time since last data was available: ${timeDifference} ms`);
+                currentTimeRef.current = newTime;
+              }
+
               if (data.data.size > 0) {
                 data.data.arrayBuffer().then(async (buffer) => {
                   if (myReceiverIndex != null & mediaSourceBuffers.current[myReceiverIndex.current] != null) {
@@ -232,15 +242,25 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
             console.log('Stopping MediaRecorder');
             mediaRecorder.current.stop();
             videoStreamRef.current.getTracks().forEach(track => track.stop());
+
+            if (myReceiverIndex.current != null && mediaSourceBuffers.current[myReceiverIndex.current]) {
+              const sourceBuffer = mediaSourceBuffers.current[myReceiverIndex.current];
+              if (sourceBuffer.updating) {
+                sourceBuffer.abort();
+              }
+              // sourceBuffer.remove(0, sourceBuffer.buffered.end(0));
+            }
+
             showSnackbar('Video stopped');
             setIsVideoOff(true);
+
           }
         } catch (error) {
           console.error('Error toggling video:', error);
           showSnackbar('Error toggling video');
         }
       }
-    }, [isVideoOff, videoSenderID, mediaRecorder, mediaSourceBuffers, showSnackbar]);
+    }, [isVideoOff, videoSenderID, mediaRecorder, mediaSourceBuffers, showSnackbar, isLogging, averageLatency, jitter]);
 
 
       // Note: Move this to a separate component if adding complexity

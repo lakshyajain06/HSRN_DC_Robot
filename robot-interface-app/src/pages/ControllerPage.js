@@ -70,6 +70,7 @@ function ControllerPageContent ({ connection, updateConnection }) {
     toggleAudio, toggleVideo, setLogging,
     handleLatencySliderChange, handleLatencyInputChange, handleBlur, handleJitterBlur, handleJitterInputChange,
     isAudioMuted, isVideoOff, jitter, averageLatency,
+    videoStreamRef, audioStreamRef, myReceiverIndex,
     unloadAV, 
     renderMediaComponent,
   }  = useAVControls({mediaRecorder, audioMediaRecorder});
