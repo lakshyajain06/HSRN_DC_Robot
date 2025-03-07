@@ -6,14 +6,14 @@ import useConnect from './Connect';
 
 const useCorelink = ({connection, mediaRecorder, audioMediaRecorder, metadata}) => {
     corelink.setDebug(false);
-    
-    const { 
-        videoSenderID, setVideoSenderID, 
-        audioSenderID, setAudioSenderID, 
+
+    const {
+        videoSenderID, setVideoSenderID,
+        audioSenderID, setAudioSenderID,
         controlSenderID, setControlSenderID,
         receiverIDs, setReceiverIDs,
         initMediaSource,
-        mediaSources, mediaSourceBuffers, 
+        mediaSources, mediaSourceBuffers,
         updateBuffers
     } = useMeeting();
 
@@ -42,28 +42,25 @@ const useCorelink = ({connection, mediaRecorder, audioMediaRecorder, metadata}) 
             await corelink.createReceiver({
                 workspace: "test-robot", protocol: "ws", echo: true, alert: true, subscribe: false
             }).then(response => {
-                console.log(response);
                 myReceiverID.current = response.streamID;
                 response.streamList.map(async stream => {
                     if (stream.user !== connection.user) {
                         try {
-                            if (stream.meta.meetingID == metadata.meetingID) {
-                                await corelink.subscribe({ streamIDs: [stream.streamID] });
-            
-                                const newStream = {
-                                    streamID: stream.streamID,
-                                    type: stream.type,
-                                    meta: stream.meta || '',
-                                    user: stream.user || '',
-                                    apps: stream.apps || []
-                                };
-            
-                                setReceiverIDs(prev => {
-                                    console.log('Current receiverIDs:', prev);
-                                    console.log('Adding new stream:', newStream);
-                                    return [...prev, newStream];
-                                });
-                            }
+                          await corelink.subscribe({ streamIDs: [stream.streamID] });
+
+                          const newStream = {
+                              streamID: stream.streamID,
+                              type: stream.type,
+                              meta: stream.meta || '',
+                              user: stream.user || '',
+                              apps: stream.apps || []
+                          };
+
+                          setReceiverIDs(prev => {
+                              console.log('Current receiverIDs:', prev);
+                              console.log('Adding new stream:', newStream);
+                              return [...prev, newStream];
+                          });
                         } catch (e) {
                             console.error('Error subscribing to stream:', e);
                         }
@@ -71,8 +68,6 @@ const useCorelink = ({connection, mediaRecorder, audioMediaRecorder, metadata}) 
                 });
                 setReceiverIDs(response.streamList)
             }).catch(e => console.log(e));
-
-            // await corelink.addWorkspace("test-robot");
         }
 
         corelink.on('receiver', async (data) => {
@@ -80,23 +75,19 @@ const useCorelink = ({connection, mediaRecorder, audioMediaRecorder, metadata}) 
                 const existingStream = receiverIDs.find(stream => stream.streamID === data.streamID);
                 if (!existingStream && data.streamID !== videoSenderID && data.streamID !== audioSenderID) {
                     try {
-                        if (data.meta.meetingID == metadata.meetingID) { 
-                            await corelink.subscribe({ streamIDs: [data.streamID] });
-            
-                            const newStream = {
-                            streamID: data.streamID,
-                            type: data.type,
-                            meta: data.meta || '',
-                            user: data.user || '',
-                            apps: data.apps || []
-                            };
-            
-                            setReceiverIDs(prev => {
-                            console.log('Current receiverIDs:', prev);
-                            console.log('Adding new stream:', newStream);
-                            return [...prev, newStream];
-                            });
-                        }
+                      await corelink.subscribe({ streamIDs: [data.streamID] });
+
+                      const newStream = {
+                      streamID: data.streamID,
+                      type: data.type,
+                      meta: data.meta || '',
+                      user: data.user || '',
+                      apps: data.apps || []
+                      };
+
+                      setReceiverIDs(prev => {
+                      return [...prev, newStream];
+                      });
                     } catch (e) {
                         console.error('Error subscribing to stream:', e);
                     }
@@ -128,7 +119,6 @@ const useCorelink = ({connection, mediaRecorder, audioMediaRecorder, metadata}) 
             try {
                 mediaSourceBuffers.current[index].appendBuffer(data);
             } catch (e) {
-                // console.log('videoElement error = ', mediaRefs.current[index].error);
                 console.log('videoElement error = ', e)
             };
             } else if (mediaSourceBuffers.current[index]) {
