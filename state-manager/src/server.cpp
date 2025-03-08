@@ -23,6 +23,8 @@
 
 std::mutex mtx;
 std::condition_variable cv;
+std::mutex handler_mtx;
+std::condition_variable handler_cv;
 
 inline void wait_for_signal() {
     std::unique_lock<std::mutex> lock(mtx);
@@ -43,7 +45,8 @@ private:
     corelink::core::network::channel_id_type control_channel_id{};
     corelink::core::network::channel_id_type receiver_channel_id{};
     corelink::core::network::channel_id_type sender_channel_id{};
-    
+    corelink::utils::containers::concurrent_queue<int> task_queue{};
+
 public:
 
     Server() {
@@ -270,7 +273,7 @@ public:
             print_delim;
         };
 
-        create_receiver_request->on_receive = [](
+        create_receiver_request->on_receive = [this](
             corelink::core::network::channel_id_type channel_id,
             corelink::in<corelink::client::constants::corelink_stream_id_type> stream_id,
             corelink::in<corelink::utils::json> headers,
@@ -284,6 +287,9 @@ public:
             {
                 std::string s(data.begin(), data.end());
                 std::cout << "Data: " << s << "\n";
+                task_queue.push(1);
+                handler_cv.notify_one();
+
             }
             else
             {
@@ -549,6 +555,31 @@ public:
             }
         );
     }
+
+    void createMeeting(StateManager* state){
+      state->createMeeting("Testuser");
+      std::cout << "Creating meeting\n";
+    }
+
+    void handle_state(StateManager* state){
+      if(task_queue.empty()){
+        return;
+      }
+      int task = 0;
+      task = task_queue.peek();
+      task_queue.pop();
+      std::cout << "Handling state...\n";
+        switch(task){
+          case 1:
+            //create meeting
+            createMeeting(state);
+          //case 2:
+            //TODO: delete meeting
+          //case 3:
+            //TODO: join meeting
+        }
+        print_delim;
+    }
 };
 
 /*
@@ -607,7 +638,12 @@ int main() {
         //     );
         // }
 
-        wait_for_signal();
+        //wait_for_signal();
+        std::unique_lock<std::mutex> h_lock(handler_mtx);
+        while(true){
+          server.handle_state(&sm);
+          handler_cv.wait(h_lock);
+        }
     }
 
     return 0;
