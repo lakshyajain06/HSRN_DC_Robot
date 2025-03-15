@@ -7,11 +7,11 @@ import { useMeeting } from '../contexts/MeetingContext';
 
 const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
 
-  const { 
-    videoSenderID, audioSenderID, 
+  const {
+    videoSenderID, audioSenderID,
     receiverIDs, setReceiverIDs,
     mediaSources, mediaSourceBuffers,
-    initMediaSource, 
+    initMediaSource,
     updateBuffers
   } = useMeeting();
 
@@ -29,7 +29,7 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
 
   // Hooks
   const { showSnackbar } = useSnackbar();
-  
+
 
   useEffect(() => {
 
@@ -101,11 +101,11 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
             audioStreamRef.current?.getTracks().forEach(track => track.stop());
             const stream = await navigator.mediaDevices.getUserMedia({audio: true});
             audioStreamRef.current = stream;
-  
+
             if (audioMediaRecorder.current) {
               audioMediaRecorder.current.stream.getTracks().forEach(track => track.stop());
             }
-  
+
             audioMediaRecorder.current = new MediaRecorder(stream, {
               audioBitsPerSecond: 128000,
               mimeType: 'audio/webm',
@@ -119,18 +119,15 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
                 });
               }
             };
-  
-            console.log('Starting audioMediaRecorder');
+
             audioMediaRecorder.current.start(10);
             showSnackbar('Audio started');
             setIsAudioMuted(false);
           } else if (audioMediaRecorder.current.state === 'paused') {
-            console.log('Resuming audioMediaRecorder');
             audioMediaRecorder.current.resume();
             showSnackbar('Audio resumed');
             setIsAudioMuted(false);
           } else {
-            console.log('Stopping audioMediaRecorder');
             audioMediaRecorder.current.stop();
             audioStreamRef.current.getTracks().forEach(track => track.stop());
             showSnackbar('Video stopped');
@@ -142,7 +139,7 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
         }
       }
     }, [isAudioMuted, audioSenderID, audioMediaRecorder, showSnackbar]);
-  
+
     const toggleVideo = useCallback(async () => {
       if (videoSenderID) {
         try {
@@ -150,16 +147,16 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
             videoStreamRef.current?.getTracks().forEach(track => track.stop());
             const stream = await navigator.mediaDevices.getUserMedia({video: true});
             videoStreamRef.current = stream;
-  
+
             if (mediaRecorder.current) {
               mediaRecorder.current.stream.getTracks().forEach(track => track.stop());
             }
-  
+
             mediaRecorder.current = new MediaRecorder(stream, {
               videoBitsPerSecond: 50000,
               mimeType: 'video/webm;codecs=vp9',
             });
-  
+
             mediaRecorder.current.ondataavailable = (data) => {
               if (data.data.size > 0) {
                 data.data.arrayBuffer().then((buffer) => {
@@ -172,18 +169,15 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
                 });
               }
             };
-  
-            console.log('Starting MediaRecorder');
+
             mediaRecorder.current.start(1000);
             showSnackbar('Video started');
             setIsVideoOff(false);
           } else if (mediaRecorder.current.state === 'paused') {
-            console.log('Resuming MediaRecorder');
             mediaRecorder.current.resume();
             showSnackbar('Video resumed');
             setIsVideoOff(false);
           } else {
-            console.log('Stopping MediaRecorder');
             mediaRecorder.current.stop();
             videoStreamRef.current.getTracks().forEach(track => track.stop());
             showSnackbar('Video stopped');
@@ -199,7 +193,6 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
 
       // Note: Move this to a separate component if adding complexity
     const renderMediaComponent = (streamID, i) => {
-      console.log('renderMediaComponent', receiverIDs[i].type);
       if (receiverIDs[i].type === 'browser-video') {
         return <Grid item xs={4}>
           <video width="400px" ref={addToRefs} autoPlay muted></video>
