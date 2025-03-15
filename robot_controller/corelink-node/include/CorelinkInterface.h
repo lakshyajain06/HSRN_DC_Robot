@@ -2,7 +2,7 @@
 #define CORELINKINTERFACE_H
 
 #ifndef HOST_IP
-#define HOST_IP "127.0.0.1"
+#define HOST_IP "corelink.hpc.nyu.edu"
 #endif
 
 #include "corelink_all.hpp"
@@ -42,7 +42,6 @@ private:
 
     std::string username = "Testuser";
     std::string password = "Testpassword";
-    // std::string endpoint = "corelink.hpc.nyu.edu";
     std::string endpoint = HOST_IP;
 
     float& x_pos;

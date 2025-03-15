@@ -14,6 +14,10 @@ RUN apt-get update && \
     apt-get upgrade && \
     apt-get update
 
+# install things for i2c communication and give perms
+RUN apt-get install libi2c-dev -y
+
+
 #install and compile newest version of libwebsockets
 RUN mkdir /robot/external-dependencies/cpp/libwebsockets/build && \
     cd /robot/external-dependencies/cpp/libwebsockets/build && \
@@ -24,8 +28,8 @@ RUN mkdir /robot/external-dependencies/cpp/libwebsockets/build && \
 
 #edit corelink library
 RUN echo '#include <cstring> ' | cat - /robot/corelink-client/cpp/include/core/corelink_network_constants.hpp > temp && mv temp /robot/corelink-client/cpp/include/core/corelink_network_constants.hpp
-COPY corelink_client_connection_info.hpp /robot/corelink-client/cpp/include/core/corelink_client_connection_info.hpp
-COPY corelink_client_request_response_handlers.hpp /robot/corelink-client/cpp/include/core/corelink_client_request_response_handlers.hpp
+COPY setup/corelink_client_connection_info.hpp /robot/corelink-client/cpp/include/core/corelink_client_connection_info.hpp
+COPY setup/corelink_client_request_response_handlers.hpp /robot/corelink-client/cpp/include/core/corelink_client_request_response_handlers.hpp
 
 #set up cmake directories
 ARG ARCH=x86_64-linux-gnu
@@ -56,11 +60,25 @@ RUN mkdir -p /robot/ros_ws/src && \
     bash -c "source /opt/ros/humble/setup.bash && ros2 pkg create --build-type ament_cmake --license Apache-2.0 robot_controller"
 
 
-COPY src /robot/ros_ws/src/robot_controller/src
-COPY include /robot/ros_ws/src/robot_controller/include/robot_controller
+# copy over code for corelink communicator/create3 controller node
+COPY corelink-node/src /robot/ros_ws/src/robot_controller/src
+COPY corelink-node/include /robot/ros_ws/src/robot_controller/include/robot_controller
 
-COPY CMakeLists.txt /robot/ros_ws/src/robot_controller/CMakeLists.txt
-COPY .env /robot/ros_ws/src/robot_controller/.env
+#for test
+RUN apt install libsdl2-dev -y
+
+# install necessary libs and copy code for thermal camera
+RUN mkdir -p /robot/ros_ws/src/robot_controller/libs && \
+    cd /robot/ros_ws/src/robot_controller/libs && \
+    git clone https://github.com/pimoroni/mlx90640-library.git && \
+    cd mlx90640-library && \    
+    make examples/sdlscale I2C_MODE=LINUX
+COPY heat-cam-node/src /robot/ros_ws/src/robot_controller/src
+COPY heat-cam-node/include /robot/ros_ws/src/robot_controller/include/robot_controller
+
+
+COPY setup/CMakeLists.txt /robot/ros_ws/src/robot_controller/CMakeLists.txt
+COPY setup/.env /robot/ros_ws/src/robot_controller/.env
 
 
 SHELL ["/bin/bash", "-c"]
