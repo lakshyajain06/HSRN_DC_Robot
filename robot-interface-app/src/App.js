@@ -9,14 +9,15 @@ import PreLandingPage from './pages/PreLandingPage';
 import LandingPage from './pages/LandingPage';
 import NoPage from './pages/NoPage';
 
+import { SM_WORKSPACE } from './constants/corelink_const';
+
 function App() {
   // Connection will hold relevant info that can be shared between pages. For example, on sign in page we can store the username which can be displayed in a greeting on the landing page. The workspace is also stored here (on landing page), which can be used in controller page.
   const [connection, setConnection] = useState({
-    user : 'Test',
-    workspaces : [],
-    meetingIDs : [],
-    activeMeeting : "",
-    senderID: ""
+    user: 'Test',
+    smWorkspace: SM_WORKSPACE,  // state management workspace
+    smSenderID: "",
+    workspace: ""
   });
 
   // Function to update connection (makes changes to the attributes of connection you want to update, leaves rest the same)

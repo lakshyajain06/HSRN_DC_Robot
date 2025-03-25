@@ -1,11 +1,13 @@
 import * as React from 'react';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
+import {Box, Button, Select, MenuItem, FormControl} from '@mui/material';
 import Typography from '@mui/material/Typography';
 import Paper from '@mui/material/Paper';
 import Modal from '@mui/material/Modal';
 import TextField from '@mui/material/TextField';
+import corelink from "../../corelink.lib";
 import { useNavigate } from 'react-router-dom';
+
+import { MEETING_WORKSPACES } from '../../constants/corelink_const';
 
 const style = {
   position: 'absolute',
@@ -19,72 +21,53 @@ const style = {
   p: 4,
 };
 
+const initialValWorkspace = MEETING_WORKSPACES[0] // Temporary default value
+
 export default function JoinMeetingModal( {label, title, description, connection, updateConnection }) {
     const [open, setOpen] = React.useState(false);
     const handleOpen = () => setOpen(true);
     const handleClose = () => setOpen(false);
     const navigate = useNavigate();
+    const [isValid, setIsValid] = React.useState(false);
+    const [workspace, setWorkspace] = React.useState(initialValWorkspace);
   
     const joinMeeting = async (event) => {
       // prevent default to not reload page
       event.preventDefault();
       const data = new FormData(event.currentTarget);
-      let server_data = [];
-      // validate meetingID
-      try {
-        const response = await fetch('http://localhost:5000/tmp/save', {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        });
-  
-        if (response.ok) {
-            server_data = await response.json();
-        } else {
-            alert('Something bad happened...');
-        }
-      } catch (error) {
-          console.error('Error saving data:', error);
+      setWorkspace(data.get('workspace'));
+      
+      let response = "";
+      let sender = connection.senderID;
+      const run = async () => {
+        try {
+          if (sender) {
+            let msg = "joinMeeting";
+            let header = {
+              user: connection.user
+            }
+            console.log("Sending: " + JSON.stringify(msg) + " from " + sender);
+            
+            let buffer = new TextEncoder().encode(msg);
+            response = await corelink.send(sender, buffer, header);
+          }
+        } catch (err) {
+          console.log(err);
+        }  
+      }
+
+      // TODO: Some way to validate the workspace
+      setIsValid(true);
+
+      if (isValid) {
+        updateConnection({workspace: workspace});
+        navigate('/controller');
       }
       
-      const entry = server_data.find(entry => data.get('meetingid') === entry.meetingID);
-      if (entry) {
-        console.log("Joining...");
-        const newUser = connection.user;
-        const meetingID = entry.meetingID;
-        try {
-          const response = await fetch('http://localhost:5000/tmp/save', {
-              method: 'POST',
-              headers: {
-                  'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({ newUser, meetingID })
-          });
-    
-          if (response.ok) {
-              alert('Ready to join!');
-          } else {
-              alert('Something bad happened...');
-          }
-        } catch (error) {
-            console.error('Error saving data:', error);
-        }
+    }
 
-        // add workspace to workspaces array in connection state hook
-        let updatedWorkspace = connection.workspaces;
-        let updatedMeetingIDs = connection.meetingIDs;
-        updatedWorkspace.push(entry.workspace);
-        updatedMeetingIDs.push(entry.meetingID);
-        updateConnection({workspaces : updatedWorkspace, meetingIDs : updatedMeetingIDs});
-        updateConnection({activeMeeting : entry.meetingID});
-
-        // navigate to controller
-        console.log(connection);
-        navigate('/controller');
-      } else {
-        alert('Meeting does not exist'); 
-      }
+    const handleWSChange = (event) => {
+      setWorkspace(event.target.value);
     }
 
     return (
@@ -105,33 +88,36 @@ export default function JoinMeetingModal( {label, title, description, connection
                 {description}
                 </Typography>
                 <Box component="form" onSubmit={joinMeeting} noValidate sx={{ mt: 1 }}>
+                  <FormControl>
+                    <Select
+                      required
+                      fullWidth
+                      id="workspace"
+                      name="workspace"
+                      value={workspace}
+                      onChange={handleWSChange}
+                    >
+                      {MEETING_WORKSPACES.map((ws) => (
+                        <MenuItem key={ws} value={ws}>{ws}</MenuItem>
+                      ))}
+                    </Select>
                     {/* <TextField
                     margin="normal"
-                    required
                     fullWidth
-                    id="workspace"
-                    label="Workspace"
-                    name="workspace"
-                    autoComplete="Workspace"
+                    id="meeting_password"
+                    label="Password"
+                    name="meeting_password"
                     autoFocus
                     /> */}
-                    <TextField
-                    margin="normal"
-                    required
-                    fullWidth
-                    id="meetingid"
-                    label="Meeting ID"
-                    name="meetingid"
-                    autoFocus
-                    />
-                    <Button
-                    type="submit"
-                    fullWidth
-                    variant="contained"
-                    sx={{ mt: 3, mb: 2 }}
-                    >
+                  </FormControl>
+                  <Button
+                  type="submit"
+                  fullWidth
+                  variant="contained"
+                  sx={{ mt: 3, mb: 2 }}
+                  >
                     Join Meeting!
-                    </Button>
+                  </Button>
                 </Box>
             </Box>
         </Modal>
