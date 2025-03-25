@@ -7,13 +7,11 @@ const useConnect = ({connection}) => {
     const [authenticated, setAuthenticated] = useState(false);
 
     // Refs
-    const myReceiverID = useRef(null);
 
     // TODO: IMPLEMENT AUTHENTICATION
 
     return {
-        authenticated,
-        myReceiverID
+        authenticated
     };
 }
 

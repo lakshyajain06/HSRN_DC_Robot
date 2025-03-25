@@ -9,7 +9,7 @@ export default function LandingPage( {connection, updateConnection} ){
     
     const navigate = useNavigate();
     useEffect(() => {
-        if (!connection.senderID) {
+        if (!connection.smSenderID) {
             navigate('/prelanding');
         }
     }, []);
@@ -27,11 +27,11 @@ export default function LandingPage( {connection, updateConnection} ){
                 <CreateMeetingModal
                     label="Create Meeting Room"
                     title="Create Meeting Room"
-                    description="Create a meeting by defining a workspace. A meeting link will be generated upon submitting this workspace."
+                    description="Create a meeting by choosing a workspace corresponding to a data center robot. "
                     connection={connection} updateConnection={updateConnection}/>
                 <JoinMeetingModal
                     label="Join Meeting Room"
-                    title="Join Workspace"
+                    title="Join Meeting Room"
                     description="Join a meeting by workspace. Alternatively, join the meeting through the meeting link generated when the workspace was created."
                     connection={connection} updateConnection={updateConnection}
                 />

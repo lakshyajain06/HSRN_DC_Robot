@@ -9,7 +9,7 @@ import VideocamOffIcon from '@mui/icons-material/VideocamOff';
 import IconButton from "@mui/material/IconButton";
 
 import useSnackbar from '../hooks/Snackbar';
-import useCorelink from '../hooks/Corelink';
+
 import useAVControls from '../hooks/AVControls';
 import useRobotControls from '../hooks/RobotControls';
 
@@ -24,54 +24,33 @@ export default function ControllerPage({ connection, updateConnection }) {
 }
 
 function ControllerPageContent ({ connection, updateConnection }) {
-  // const workspace = 'test-robot';
   const workspace = connection.workspace;
-  const protocol = 'udp'
-  const config = { username: 'Testuser', password: 'Testpassword', host:'corelink.hpc.nyu.edu', port: 20012 }
+  console.log(connection);
+  // const protocol = 'udp'
+  // const config = { username: 'Testuser', password: 'Testpassword', host:'corelink.hpc.nyu.edu', port: 20012 }
   // const config = { username: 'Testuser', password: 'Testpassword', host:'127.0.0.1', port: 20012 }
-  // const datatype = ['robot']
-  const typeSender = 'robotControl'
-  const typeReceiver = ['robotVideo']
-
-  let meetingID = "";
-  if (connection.activeMeeting === null) {
-    console.log("No active meeting found");
-  } else {
-    meetingID = connection.activeMeeting;
-  }
 
   const { 
-    receiverIDs, setReceiverIDs,
-    initMediaSource, setInitMediaSource
+    receiverIDs
   } = useMeeting();
-
-  // State variables
-  const mediaRecorder = useRef(null);
-  const audioMediaRecorder = useRef(null);
-  const videoElement = useRef(null);
-  const mediaSource = useRef(null);
-
-  const streamMeta = {meetingID: meetingID};
 
   // Hooks
   const { SnackbarComponent } = useSnackbar();
-  const {
-    unloadCorelink
-  } = useCorelink({connection, mediaRecorder, audioMediaRecorder, streamMeta});
-  
+
   const { 
     toggleAudio, toggleVideo,
     isAudioMuted, isVideoOff,
-    unloadAV, 
+    videoStreamRef,
+    unloadAV, unloadCorelink,
     renderMediaComponent
-  }  = useAVControls({mediaRecorder, audioMediaRecorder});
+  }  = useAVControls(connection.user, connection.workspace);
 
   const {
     handleStart, handleMove, handleStop,
     displayInput
   } = useRobotControls();
 
-
+  // -- 
   useEffect(() => {
     const handleBeforeUnload = (ev) => {
       ev.preventDefault();
@@ -91,40 +70,49 @@ function ControllerPageContent ({ connection, updateConnection }) {
     };
   }, [receiverIDs, unloadAV, unloadCorelink]);
 
-
-  useEffect(() => {
-    if (!initMediaSource) {
-      mediaSource.current = new MediaSource();
-      videoElement.current.src = URL.createObjectURL(mediaSource.current);
-      mediaSource.current.addEventListener('sourceopen', run);
-    }
-
-    // mediaSource.addEventListener('sourceopen', run)
-
-    async function run() {
-      if (!initMediaSource) {
-        setInitMediaSource(true);
-      }
-    }
-  }, [initMediaSource, setInitMediaSource, mediaSource]);
-
   return (
     <Box
       height="100vh"
     >
     <div className='maindiv'>
-      Meeting ID : {meetingID}
+      Workspace Name : {workspace}
       <div id='controls'>
         <div id='dock' className='button'>Dock</div>
         <div id='undock' className='button'>Restart</div>
       </div>
 
-      <video heigh="0px" width ="0px" ref={videoElement} id="video" autoPlay muted hidden></video>
       <Grid container spacing={3}>
+        <Grid item xs={4}>
+          <React.Fragment key="myVideo">
+            {!isVideoOff ? 
+              <video width="400px" ref={videoStreamRef} id="video" autoPlay muted></video>
+              :
+              <>
+                <video width="0px" ref={videoStreamRef} id="video" autoPlay muted hidden></video>
+                <Box
+                  width="400px"
+                  height="100%"
+                  display="flex"
+                  justifyContent="center"
+                  alignItems="center"
+                  backgroundColor="lightgrey"
+                  fontSize="2rem"
+                >
+                  {connection.user}
+                </Box>
+              </>
+          }
+          </React.Fragment>
+        </Grid>
+
         {receiverIDs.length > 0 ?
           <>
             {receiverIDs.map((obj, i) => {
-              return(renderMediaComponent(obj.streamID, i))
+              return (
+                <React.Fragment key={obj.streamID}>
+                  {renderMediaComponent(obj.streamID, i)}
+                </React.Fragment>
+              );
             })}
           </>
         :

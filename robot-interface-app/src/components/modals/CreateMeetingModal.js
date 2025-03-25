@@ -8,6 +8,7 @@ import Paper from '@mui/material/Paper';
 import corelink from "../../corelink.lib";
 import { useNavigate } from 'react-router-dom';
 // import { useEffect } from 'react';
+import { MEETING_WORKSPACES } from '../../constants/corelink_const';
 
 const style = {
   position: 'absolute',
@@ -21,27 +22,22 @@ const style = {
   p: 4,
 };
 
+const initialValWorkspace = MEETING_WORKSPACES[0]; // Temporary default value
 
 export default function CreateMeetingModal( {label, title, description, connection, updateConnection}) {
   const [open, setOpen] = React.useState(false);
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
   const navigate = useNavigate();
-  const [workspace, setWorkspace] = React.useState('Holodeck');
+  const [workspace, setWorkspace] = React.useState(initialValWorkspace);
 
   const createMeeting = async (event) => {
     // prevent default to not reload page
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const workspace = data.get('workspace');
-    // add workspace to workspaces array in connection state hook, indicate this user created the meeting
-    let updatedWorkspace = connection.workspaces;
-    let updatedMeetingIDs = connection.meetingIDs;
     let users = [connection.user];
     let host = connection.user;
-    
-    // generate meeting ID for now
-    let meetingID = Date.now().toString(32);
+    setWorkspace(data.get('workspace'));
     
     /** HANDSHAKE START **/
 
@@ -69,25 +65,16 @@ export default function CreateMeetingModal( {label, title, description, connecti
       run();
     }
 
-    let statemgmt_stream = await corelink.listStreams({workspaces: workspace, types: 'statemgmt'}).catch((err) => { console.log(err) });
+    let statemgmt_stream = await corelink.listStreams({workspaces: connection.smWorkspace, types: 'statemgmt'}).catch((err) => { console.log(err) });
     if (statemgmt_stream.senderList.length == 0) {
       console.log("Statemgmt not found.")
     } else {
       console.log("Statemgmt Stream: " + JSON.stringify(statemgmt_stream.senderList)); // streamID
     }
     
-    meetingID = response;
-    if (sender) {
-      meetingID = sender;
-    }
     
 /** HANDSHAKE END **/
-
-    // update metadata
-    updatedWorkspace.push(workspace);
-    updatedMeetingIDs.push(meetingID);
-    updateConnection({workspaces : updatedWorkspace, meetingIDs : updatedMeetingIDs});
-    updateConnection({activeMeeting : meetingID});
+    updateConnection({'workspace' : workspace});
     // navigate to controller
     navigate('/controller');
   }
@@ -124,8 +111,9 @@ export default function CreateMeetingModal( {label, title, description, connecti
                 value={workspace}
                 onChange={handleWSChange}
               >
-                <MenuItem value="Holodeck"> Holodeck </MenuItem>
-                <MenuItem value="Infinite"> Infinite </MenuItem>
+                {MEETING_WORKSPACES.map((ws) => (
+                  <MenuItem key={ws} value={ws}>{ws}</MenuItem>
+                ))}
               </Select>
             </FormControl>
             <Button

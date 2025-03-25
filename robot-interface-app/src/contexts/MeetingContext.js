@@ -11,11 +11,6 @@ export const MeetingProvider = ({ children }) => {
   const [receiverIDs, setReceiverIDs] = useState([]);
   const [initMediaSource, setInitMediaSource] = useState(false);
   
-  const mediaSources = useRef([]);
-  const mediaSourceBuffers = useRef([]);
-  const updateBuffers = useRef([]);
-
-
   return (
     <MeetingContext.Provider 
       value={{
@@ -24,8 +19,6 @@ export const MeetingProvider = ({ children }) => {
         controlSenderID, setControlSenderID,
         receiverIDs, setReceiverIDs,
         initMediaSource, setInitMediaSource,
-        mediaSources, mediaSourceBuffers,
-        updateBuffers
       }}>
       {children}
     </MeetingContext.Provider>

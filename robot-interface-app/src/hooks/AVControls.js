@@ -3,16 +3,15 @@ import Grid from '@mui/material/Grid';  // for mediaRenderComponent
 import corelink from "../corelink.lib"
 
 import useSnackbar from './Snackbar';
+import useCorelink from '../hooks/Corelink';
 import { useMeeting } from '../contexts/MeetingContext';
 
-const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
+const useAVControls = (user, workspace) => {
 
   const {
     videoSenderID, audioSenderID,
     receiverIDs, setReceiverIDs,
-    mediaSources, mediaSourceBuffers,
-    initMediaSource,
-    updateBuffers
+    initMediaSource, setInitMediaSource
   } = useMeeting();
 
   // State
@@ -20,25 +19,52 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
   const [isVideoOff, setIsVideoOff] = useState(true);
 
   // Refs
-  // const sourceBuffer = useRef([]);
+  const mediaRecorder = useRef(null);
+  const audioMediaRecorder = useRef(null);
+  const mediaSource = useRef(null);
+  const mediaSourceBuffer = useRef(null);
   const mediaRefs = useRef([]);
   const audioStreamRef = useRef(null);
   const videoStreamRef = useRef(null);
-  const myReceiverIndex = useRef(null);
-  // --
 
+  const mediaSources = useRef([]);
+  const mediaSourceBuffers = useRef([]);
+  const updateBuffers = useRef([]);
+  
   // Hooks
   const { showSnackbar } = useSnackbar();
 
+  const { unloadCorelink } = useCorelink({
+    user, workspace, 
+    mediaRecorder, audioMediaRecorder, 
+    mediaSources, mediaSourceBuffers, updateBuffers
+  });
+  
+  // --
+  useEffect(() => {
+    if (!initMediaSource) {
+      mediaSource.current = new MediaSource();
+      if (videoStreamRef.current) {  // Ensure video element exists
+        videoStreamRef.current.src = URL.createObjectURL(mediaSource.current);
+        mediaSource.current.addEventListener('sourceopen', run);
+      } else {
+          console.error("Error: Make sure the video element is rendered");
+      }
+    }
+
+    async function run() {
+      mediaSourceBuffer.current = mediaSource.current.addSourceBuffer('video/webm; codecs="vp9"');
+      if (!initMediaSource) {
+        setInitMediaSource(true);
+      }
+    }
+  }, [initMediaSource, setInitMediaSource, mediaSource]);
 
   useEffect(() => {
 
     const setupRxMediaBuffers = async () => {
       for (let i = 0; i < receiverIDs.length; i++) {
         if (!mediaSources.current[i] && mediaRefs.current[i]) {
-          if (receiverIDs[i].streamID === videoSenderID) {
-            myReceiverIndex.current = i;
-          }
           mediaSources.current[i] = new MediaSource();
           mediaRefs.current[i].src = URL.createObjectURL(mediaSources.current[i]);
           mediaSources.current[i].addEventListener('sourceopen', ((index) => (event) => {
@@ -90,9 +116,9 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
 
     videoStreamRef.current?.getTracks().forEach(track => track.stop());
     audioStreamRef.current?.getTracks().forEach(track => track.stop());
-
   }
 
+  // Toggles
 
   const toggleAudio = useCallback(async () => {
       if (audioSenderID) {
@@ -141,57 +167,62 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
     }, [isAudioMuted, audioSenderID, audioMediaRecorder, showSnackbar]);
 
     const toggleVideo = useCallback(async () => {
-      if (videoSenderID) {
+      if (initMediaSource) {
+        console.log("toggling video");
         try {
-          if (!mediaRecorder.current || videoStreamRef.current.getTracks().every(track => track.readyState === 'ended')) {
-            videoStreamRef.current?.getTracks().forEach(track => track.stop());
-            const stream = await navigator.mediaDevices.getUserMedia({video: true});
-            videoStreamRef.current = stream;
-
-            if (mediaRecorder.current) {
-              mediaRecorder.current.stream.getTracks().forEach(track => track.stop());
-            }
-
-            mediaRecorder.current = new MediaRecorder(stream, {
-              videoBitsPerSecond: 50000,
-              mimeType: 'video/webm;codecs=vp9',
-            });
-
-            mediaRecorder.current.ondataavailable = (data) => {
-              if (data.data.size > 0) {
-                data.data.arrayBuffer().then((buffer) => {
-                  if (videoSenderID) {
-                    if (myReceiverIndex != null & mediaSourceBuffers.current[myReceiverIndex.current] != null) {
-                      mediaSourceBuffers.current[myReceiverIndex.current].appendBuffer(buffer);
-                    }
-                    corelink.send(videoSenderID, buffer, {type: 'video'});
-                  }
-                });
+            if (!mediaRecorder.current || !videoStreamRef.current || videoStreamRef.current.getTracks().every(track => track.readyState === 'ended')) {
+              if (videoStreamRef.current instanceof MediaStream) {
+                videoStreamRef.current?.getTracks().forEach(track => track.stop());
               }
-            };
+              const stream = await navigator.mediaDevices.getUserMedia({video: true});
+              videoStreamRef.current = stream;
+    
+              if (mediaRecorder.current) {
+                mediaRecorder.current.stream.getTracks().forEach(track => track.stop());
+              }
+    
+              mediaRecorder.current = new MediaRecorder(stream, {
+                videoBitsPerSecond: 50000,
+                mimeType: 'video/webm;codecs=vp9',
+              });
+    
+              mediaRecorder.current.ondataavailable = (data) => {
+                if (data.data.size > 0) {
+                  data.data.arrayBuffer().then((buffer) => {
+    
+                    // Update OWN video source buffer
+                    if (mediaSourceBuffer.current && !mediaSourceBuffer.current.updating) {
+                      mediaSourceBuffer.current.appendBuffer(buffer);
+                    }
 
-            mediaRecorder.current.start(1000);
-            showSnackbar('Video started');
-            setIsVideoOff(false);
-          } else if (mediaRecorder.current.state === 'paused') {
-            mediaRecorder.current.resume();
-            showSnackbar('Video resumed');
-            setIsVideoOff(false);
-          } else {
-            mediaRecorder.current.stop();
-            videoStreamRef.current.getTracks().forEach(track => track.stop());
-            showSnackbar('Video stopped');
-            setIsVideoOff(true);
+                    corelink.send(videoSenderID, buffer, {type: 'video'});
+                    
+                  });
+                }
+              };
+    
+              mediaRecorder.current.start(1000);
+              showSnackbar('Video started');
+              setIsVideoOff(false);
+            } else if (mediaRecorder.current.state === 'paused') {
+              mediaRecorder.current.resume();
+              showSnackbar('Video resumed');
+              setIsVideoOff(false);
+            } else {
+              mediaRecorder.current.stop();
+              videoStreamRef.current.getTracks().forEach(track => track.stop());
+              showSnackbar('Video stopped');
+              setIsVideoOff(true);
+            }
+          } catch (error) {
+            console.error('Error toggling video:', error);
+            showSnackbar('Error toggling video');
           }
-        } catch (error) {
-          console.error('Error toggling video:', error);
-          showSnackbar('Error toggling video');
         }
-      }
-    }, [isVideoOff, videoSenderID, mediaRecorder, mediaSourceBuffers, showSnackbar]);
+    }, [isVideoOff, videoSenderID, mediaRecorder, mediaSourceBuffer, mediaSourceBuffers, initMediaSource, showSnackbar]);
 
 
-      // Note: Move this to a separate component if adding complexity
+    // Note: Move this to a separate component if adding complexity
     const renderMediaComponent = (streamID, i) => {
       if (receiverIDs[i].type === 'browser-video') {
         return <Grid item xs={4}>
@@ -214,14 +245,11 @@ const useAVControls = ({mediaRecorder, audioMediaRecorder}) => {
       }
     };
 
-
     return {
       toggleAudio, toggleVideo,
       isAudioMuted, isVideoOff,
       videoStreamRef, audioStreamRef,
-      myReceiverIndex,
-
-      unloadAV,
+      unloadAV, unloadCorelink,
       renderMediaComponent
     };
 }
