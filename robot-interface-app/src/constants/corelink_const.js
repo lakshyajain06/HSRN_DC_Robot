@@ -1,6 +1,6 @@
 export const SM_WORKSPACE = "Holodeck";
 export const MEETING_WORKSPACES = [
-    "Chalktalk", 
+    "Chalktalk",
     "Infinite"
 ];
 
