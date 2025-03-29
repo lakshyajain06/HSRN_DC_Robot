@@ -30,16 +30,16 @@ const useAVControls = (user, workspace) => {
   const mediaSources = useRef([]);
   const mediaSourceBuffers = useRef([]);
   const updateBuffers = useRef([]);
-  
+
   // Hooks
   const { showSnackbar } = useSnackbar();
 
   const { unloadCorelink } = useCorelink({
-    user, workspace, 
-    mediaRecorder, audioMediaRecorder, 
+    user, workspace,
+    mediaRecorder, audioMediaRecorder,
     mediaSources, mediaSourceBuffers, updateBuffers
   });
-  
+
   // --
   useEffect(() => {
     if (!initMediaSource) {
@@ -176,31 +176,31 @@ const useAVControls = (user, workspace) => {
               }
               const stream = await navigator.mediaDevices.getUserMedia({video: true});
               videoStreamRef.current = stream;
-    
+
               if (mediaRecorder.current) {
                 mediaRecorder.current.stream.getTracks().forEach(track => track.stop());
               }
-    
+
               mediaRecorder.current = new MediaRecorder(stream, {
                 videoBitsPerSecond: 50000,
                 mimeType: 'video/webm;codecs=vp9',
               });
-    
+
               mediaRecorder.current.ondataavailable = (data) => {
                 if (data.data.size > 0) {
                   data.data.arrayBuffer().then((buffer) => {
-    
+
                     // Update OWN video source buffer
                     if (mediaSourceBuffer.current && !mediaSourceBuffer.current.updating) {
                       mediaSourceBuffer.current.appendBuffer(buffer);
                     }
 
                     corelink.send(videoSenderID, buffer, {type: 'video'});
-                    
+
                   });
                 }
               };
-    
+
               mediaRecorder.current.start(1000);
               showSnackbar('Video started');
               setIsVideoOff(false);

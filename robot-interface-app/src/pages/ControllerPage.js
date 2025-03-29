@@ -84,7 +84,7 @@ function ControllerPageContent ({ connection, updateConnection }) {
       <Grid container spacing={3}>
         <Grid item xs={4}>
           <React.Fragment key="myVideo">
-            {!isVideoOff ? 
+            {!isVideoOff ?
               <video width="400px" ref={videoStreamRef} id="video" autoPlay muted></video>
               :
               <>
