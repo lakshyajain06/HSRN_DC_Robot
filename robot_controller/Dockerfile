@@ -32,17 +32,17 @@ ARG ARCH=x86_64-linux-gnu
 RUN if [ "$(uname -m)" = "aarch64" ]; then ARCH=aarch64-linux-gnu; fi
 
 RUN echo "set(CMAKE_CXX_STANDARD 20)\n \
-          set(CORELINK_LWS_ROOT \"/usr/locale\")\n \
-          set(CORELINK_LWS_INCLUDE_PATH \"${CORELINK_LWS_ROOT}/include\")\n \
-          set(CORELINK_LWS_LIB_PATH \"${CORELINK_LWS_ROOT}/lib\")\n \
-          set(CORELINK_OPENSSL_ROOT \"/usr\")\n \
-          set(CORELINK_OPENSSL_INCLUDE_PATH \"${CORELINK_OPENSSL_ROOT}/include/openssl\")\n \
-          set(CORELINK_OPENSSL_LIB_PATH \"${CORELINK_OPENSSL_ROOT}/lib/ARCH\")\n \
-          set(CORELINK_OPENSSL_BIN_PATH \"${CORELINK_OPENSSL_ROOT}/bin\")\n \
-          set(CORELINK_CPP_INC_PATH \"/robot/corelink-client/cpp/include/\") \n \
-          set(CORELINK_CPP_LIB_PATH \"/robot/corelink-client/cpp/build/\") \n \
-          set(CORELINK_ASIO_CPP_PATH \"/robot/external-dependencies/cpp/asio-cpp/v1.24.0\")\n \
-          set(CORELINK_RAPID_JSON_CPP_PATH \"/robot/external-dependencies/cpp\")\n "> /robot/corelink-client/cpp/CMakeListsUser.txt
+    set(CORELINK_LWS_ROOT \"/usr/locale\")\n \
+    set(CORELINK_LWS_INCLUDE_PATH \"${CORELINK_LWS_ROOT}/include\")\n \
+    set(CORELINK_LWS_LIB_PATH \"${CORELINK_LWS_ROOT}/lib\")\n \
+    set(CORELINK_OPENSSL_ROOT \"/usr\")\n \
+    set(CORELINK_OPENSSL_INCLUDE_PATH \"${CORELINK_OPENSSL_ROOT}/include/openssl\")\n \
+    set(CORELINK_OPENSSL_LIB_PATH \"${CORELINK_OPENSSL_ROOT}/lib/ARCH\")\n \
+    set(CORELINK_OPENSSL_BIN_PATH \"${CORELINK_OPENSSL_ROOT}/bin\")\n \
+    set(CORELINK_CPP_INC_PATH \"/robot/corelink-client/cpp/include/\") \n \
+    set(CORELINK_CPP_LIB_PATH \"/robot/corelink-client/cpp/build/\") \n \
+    set(CORELINK_ASIO_CPP_PATH \"/robot/external-dependencies/cpp/asio-cpp/v1.24.0\")\n \
+    set(CORELINK_RAPID_JSON_CPP_PATH \"/robot/external-dependencies/cpp\")\n "> /robot/corelink-client/cpp/CMakeListsUser.txt
 
 # build corelink client
 RUN cd /robot/corelink-client/cpp && \
@@ -51,22 +51,34 @@ RUN cd /robot/corelink-client/cpp && \
     cmake .. && \
     make
 
+# setup package for all interfaces (.msg files and .srv files)
 RUN mkdir -p /robot/ros_ws/src && \
     cd /robot/ros_ws/src && \
-    bash -c "source /opt/ros/humble/setup.bash && ros2 pkg create --build-type ament_cmake --license Apache-2.0 robot_controller"
+    bash -c "source /opt/ros/humble/setup.bash && ros2 pkg create --build-type ament_cmake --license Apache-2.0 robot_controller_interfaces"
 
+COPY interface_pkg_files /robot/ros_ws/src/robot_controller_interfaces/
 
-COPY src /robot/ros_ws/src/robot_controller/src
-COPY include /robot/ros_ws/src/robot_controller/include/robot_controller
-
-COPY CMakeLists.txt /robot/ros_ws/src/robot_controller/CMakeLists.txt
-COPY .env /robot/ros_ws/src/robot_controller/.env
-
-
-SHELL ["/bin/bash", "-c"]
 
 WORKDIR /robot/ros_ws
-RUN source /opt/ros/humble/setup.bash && \
+RUN bash -c "source /opt/ros/humble/setup.bash && \
     rosdep install -i --from-path src --rosdistro humble -y && \
-    colcon build --packages-select robot_controller
+    colcon build --packages-select robot_controller_interfaces"
+
+
+#setup package for robot controller
+RUN cd /robot/ros_ws/src && \
+    bash -c "source /opt/ros/humble/setup.bash && ros2 pkg create --build-type ament_cmake --license Apache-2.0 robot_controller"
+
+COPY controller_pkg_files/src /robot/ros_ws/src/robot_controller/src
+COPY controller_pkg_files/include /robot/ros_ws/src/robot_controller/include/robot_controller
+
+COPY controller_pkg_files/CMakeLists.txt /robot/ros_ws/src/robot_controller/CMakeLists.txt
+COPY controller_pkg_files/package.xml /robot/ros_ws/src/robot_controller/package.xml
+
+# COPY .env /robot/ros_ws/src/robot_controller/.env
+
+WORKDIR /robot/ros_ws
+RUN bash -c "source /opt/ros/humble/setup.bash && \
+rosdep install -i --from-path src --rosdistro humble -y && \
+colcon build --packages-select robot_controller"
 

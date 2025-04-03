@@ -17,6 +17,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(robot_controller_interfaces REQUIRED)
 
 set(APP robot-controller)
 
@@ -25,6 +26,8 @@ include_directories(include/robot_controller)
 
 add_executable(${APP} src/RobotControllerMain.cpp src/CorelinkInterface.cpp src/RosInterface.cpp)
 
+add_executable(motor-node src/Motor.cpp src/MotorController.cpp)
+
 if (EXISTS "${PROJECT_SOURCE_DIR}/.env")
     include("${PROJECT_SOURCE_DIR}/.env")
     target_compile_definitions(${APP} PRIVATE HOST_IP="${HOST_IP}")
@@ -32,6 +35,7 @@ endif ()
 
 
 ament_target_dependencies(${APP} rclcpp geometry_msgs)
+ament_target_dependencies(motor-node rclcpp robot_controller_interfaces)
 
 target_compile_definitions(${APP} PUBLIC
         CORELINK_USE_TCP
@@ -83,6 +87,7 @@ set_target_properties(${APP} PROPERTIES
 
 
 install(TARGETS
+  motor-node
   ${APP}
   DESTINATION lib/${PROJECT_NAME})
 
