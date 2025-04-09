@@ -1,9 +1,13 @@
+#ifndef MOTOR_H
+#define MOTOR_H
+
 #include <iostream>
+#include <SerialMotorCommunicator.h>
 
 class Motor
 {
 public:
-    Motor(uint8_t id);
+    Motor(uint8_t id, SerialMotorCommunicator& serialMotorCommunicator);
 
     void move_to_pos(float pos);
 
@@ -12,5 +16,8 @@ public:
 
 private:
     uint8_t ID;
+    SerialMotorCommunicator& serialMotorCommunicator;
     float position;  
 };
+
+#endif

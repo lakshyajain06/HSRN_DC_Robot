@@ -11,11 +11,11 @@ class motor_controller : public rclcpp::Node
 {
 public:
     motor_controller()
-        : Node("motor_controller")
+        : Node("motor_controller"), serialMotorCommunicator("/dev/ttyS0", 9600)
     {
         for (int i = 0; i < numOfMotors; ++i)
         {
-            motors.emplace_back(i);
+            motors.emplace_back(i, serialMotorCommunicator);
         }
         subscription_ = this->create_subscription<robot_controller_interfaces::msg::ServoPoses>(
             "motor_data", 10, std::bind(&motor_controller::topic_callback, this, std::placeholders::_1));
@@ -34,10 +34,10 @@ private:
         }
     }
 
-    void move_motors(const uint8_t ID, const double &m)
+    void move_motors(const uint8_t ID, const double &pos)
     {
-        std::cout << "moving motor: " << static_cast<int>(ID) << " to position: " << m << std::endl;
-        motors[ID].move_to_pos(m);
+        std::cout << "moving motor: " << static_cast<int>(ID) << " to position: " << pos << std::endl;
+        motors[ID].move_to_pos(pos);
     }
 
     // void read_motors() const
@@ -49,6 +49,7 @@ private:
     rclcpp::Subscription<robot_controller_interfaces::msg::ServoPoses>::SharedPtr subscription_;
     uint8_t numOfMotors = 4;
     std::vector<Motor> motors;
+    SerialMotorCommunicator serialMotorCommunicator;
 };
 
 int main(int argc, char *argv[])
