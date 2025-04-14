@@ -6,14 +6,12 @@ import {useMeeting} from '../contexts/MeetingContext';
 const useRobotControls = () => {
   const {controlSenderID} = useMeeting();
 
-  const input = useRef({l: 0,r: 0}); // wasd input; the target speed
-  const wheels = useRef({l: 0, r: 0}); // the "actual speed"
-  const [displayWheels, setDisplayWheels] = useState({l: 0, r:0})
-  const displayWheelsRef = useRef({l: 0, r: 0});
+
+  const prevInput = useRef({x: 0, y: 0});
+  const input = useRef({x: 0, y: 0});
 
   const joystickInput = useRef({x:0, y:0}) // Keeps track of pos of the joystick component (-1 to 1)
   const [displayInput, setDisplayInput] = useState({x: 0, y: 0})
-  const displayInputRef = useRef({l: 0, r: 0});
 
   // const sliderInput = useRef({ 1: 50, 2: 50, 3: 50, 4: 50 , 5:50});
   const sliderValues = useRef({});
@@ -24,7 +22,12 @@ const useRobotControls = () => {
   useEffect(() => {
     const i = setInterval(() => {
       if (controlSenderID) {
-        corelink.send(controlSenderID, str2ab(JSON.stringify({ left: wheels.current.l, right: wheels.current.r })), { type: 'robot-control' });
+        if (!(prevInput.current.x === 0 && input.current.x === 0 && prevInput.current.y === 0 && input.current.y === 0)) {
+          prevInput.current.x = input.current.x;
+          prevInput.current.y = input.current.y;
+          console.log("Sending: ", input.current.x, " ",input.current.y);
+          corelink.send(controlSenderID, str2ab(JSON.stringify({ controlType: "nav" , x: input.current.x, y: input.current.y })), { type: 'robot-control' });
+        }
       }
     }, 50);
 
@@ -50,41 +53,23 @@ const useRobotControls = () => {
   // This interval updates the input
   useEffect(() => {
     const i = setInterval(() => {
-      const SPEED_MULT = 700
-      const SLOWDOWN_RATE = 0.35
-
-      let forwardMotion = 0
-      let turningMotion = 0 // positive --> clockwise
 
       if (joystickInput.current.x || joystickInput.current.y) {
         // if we're using the joystick
-        forwardMotion = joystickInput.current.y;
-        turningMotion = joystickInput.current.x;
-      } else {
-        // ostherwise, if we're using the keyboard
-        const TURN_MULTIPLIER = 0.7
-        if (keys.current.includes("ArrowUp") || keys.current.includes("KeyW")) { forwardMotion += 1; }
-        if (keys.current.includes("ArrowLeft") || keys.current.includes("KeyA")) { turningMotion -= TURN_MULTIPLIER; }
-        if (keys.current.includes("ArrowDown") || keys.current.includes("KeyS")) { forwardMotion -= 1; }
-        if (keys.current.includes("ArrowRight") || keys.current.includes("KeyD")) { turningMotion += TURN_MULTIPLIER; }
+        input.current.y = joystickInput.current.y;
+        input.current.x = joystickInput.current.x;
+      } 
+      else {
+        // otherwise, if we're using the keyboard
+        if (keys.current.includes("ArrowUp") || keys.current.includes("KeyW")) { input.current.y = 1; }
+        else if (keys.current.includes("ArrowDown") || keys.current.includes("KeyS")) { input.current.y = -1; }
+        else { input.current.y = 0; }
 
-        // scale forward motion down based on turning
-        forwardMotion *= 1 / (1 + Math.abs(turningMotion) * 0.7);
+        if (keys.current.includes("ArrowLeft") || keys.current.includes("KeyA")) { input.current.x = -1; }
+        else if (keys.current.includes("ArrowRight") || keys.current.includes("KeyD")) { input.current.x = 1; }
+        else { input.current.x = 0; }
+
       }
-
-      // now compute wheel speeds from forward/turning motion
-      input.current.l = SPEED_MULT * (forwardMotion + turningMotion)
-      input.current.r = SPEED_MULT * (forwardMotion - turningMotion)
-
-      // actual speed goes SLOWDOWN_RATE towards the target speed
-      wheels.current.l = wheels.current.l + SLOWDOWN_RATE * (input.current.l - wheels.current.l)
-      wheels.current.r = wheels.current.r + SLOWDOWN_RATE * (input.current.r - wheels.current.r)
-      if (Math.abs(wheels.current.l) < 4) wheels.current.l = 0
-      if (Math.abs(wheels.current.r) < 4) wheels.current.r = 0
-
-      /* setDisplayWheels({
-        ...wheels.current
-      }) */
 
     }, 50)
 
@@ -143,6 +128,6 @@ function str2ab(str) {
     }
     return buf
 }
-  
+
 
 export default useRobotControls;
