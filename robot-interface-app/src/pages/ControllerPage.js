@@ -7,6 +7,12 @@ import MicOffIcon from '@mui/icons-material/MicOff';
 import VideocamIcon from '@mui/icons-material/Videocam';
 import VideocamOffIcon from '@mui/icons-material/VideocamOff';
 import IconButton from "@mui/material/IconButton";
+import Slider from '@mui/material/Slider';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import Popover from '@mui/material/Popover';
+import Button from '@mui/material/Button';
+import Paper from '@mui/material/Paper';
 
 import useSnackbar from '../hooks/Snackbar';
 
@@ -22,8 +28,15 @@ export default function ControllerPage({ connection, updateConnection }) {
     </MeetingProvider>
   );
 }
+function valuetext(value) {
+  return `${value}`;
+}
+
 
 function ControllerPageContent ({ connection, updateConnection }) {
+
+ 
+
   const workspace = connection.workspace;
   console.log(connection);
   // const protocol = 'udp'
@@ -46,7 +59,7 @@ function ControllerPageContent ({ connection, updateConnection }) {
   }  = useAVControls(connection.user, connection.workspace);
 
   const {
-    handleStart, handleMove, handleStop,
+    handleStart, handleMove, handleStop, handleSliderChange,
     displayInput
   } = useRobotControls();
 
@@ -69,7 +82,7 @@ function ControllerPageContent ({ connection, updateConnection }) {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, [receiverIDs, unloadAV, unloadCorelink]);
-
+  
   return (
     <Box
       height="100vh"
@@ -121,6 +134,47 @@ function ControllerPageContent ({ connection, updateConnection }) {
       </Grid>
 
     </div>
+    
+    <div>
+    <Box
+      sx={{
+        position: 'fixed',
+        top: 16,
+        right: 16,
+        width: 250,
+        p: 2,
+        zIndex: 1300, // stay on top
+      }}
+    >
+      <Paper elevation={4} sx={{ p: 2 }}>
+        <Typography variant="h6" gutterBottom>
+          Motor Controls
+        </Typography>
+
+        <Box sx={{ display: 'flex', flexDirection: 'row', gap: 2 }}>
+          {[1, 2, 3, 4, 5].map((val) => (
+            <Box key={val} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <Typography>{val}</Typography>
+              <Slider
+                orientation="vertical"
+                valueLabelDisplay="auto"
+                defaultValue={50}
+                aria-label={`Slider ${val}`}
+                getAriaValueText={valuetext}
+                sx={{ height: 300 }}
+                min={0}
+                max={270}
+                step={0.01}
+                onChange={(event, newValue) => handleSliderChange(val, newValue)}
+              />
+            </Box>
+          ))}
+        </Box>
+      </Paper>
+    </Box>
+      
+    </div>
+   
     <Box
       position="fixed"
       width="100vw"
@@ -150,6 +204,8 @@ function ControllerPageContent ({ connection, updateConnection }) {
             </Grid>
           </Grid>
         </Grid>
+        <Grid>
+        </Grid>
         <Grid item
         >
           <Box
@@ -170,6 +226,7 @@ function ControllerPageContent ({ connection, updateConnection }) {
                   Battery: 100%
                 </Box>
               </Grid>
+              
               <Grid item xs={4}>
                 <Joystick
                   start={handleStart}
