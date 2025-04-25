@@ -5,7 +5,9 @@ export const MEETING_WORKSPACES = [
 ];
 
 // Meeting Sender Stream Types
-export const AUDIO_TYPE = "browser-audio";
-export const VIDEO_TYPE = "browser-video";
-export const ROBOT_CONTROL_TYPE = "robot-control";
-//export const SLIDER_CONTROLER_TYPE = "slide-control";
+export const AUDIO_TYPE = 'browser-audio';
+export const VIDEO_TYPE = 'browser-video';
+export const ROBOT_CONTROL_TYPE = 'robot-control';
+
+export const VIDEO_W = 400;
+export const VIDEO_H = 300;

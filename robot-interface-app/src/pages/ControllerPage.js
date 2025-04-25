@@ -15,11 +15,11 @@ import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 
 import useSnackbar from '../hooks/Snackbar';
-
-import useAVControls from '../hooks/AVControls';
+import useAV from '../hooks/AV';
 import useRobotControls from '../hooks/RobotControls';
 
 import {MeetingProvider, useMeeting} from '../contexts/MeetingContext';
+import { VIDEO_W, VIDEO_H } from '../constants/corelink_const';
 
 export default function ControllerPage({ connection, updateConnection }) {
   return (
@@ -32,47 +32,41 @@ function valuetext(value) {
   return `${value}`;
 }
 
-
 function ControllerPageContent ({ connection, updateConnection }) {
-
- 
 
   const workspace = connection.workspace;
   console.log(connection);
-  // const protocol = 'udp'
-  // const config = { username: 'Testuser', password: 'Testpassword', host:'corelink.hpc.nyu.edu', port: 20012 }
-  // const config = { username: 'Testuser', password: 'Testpassword', host:'127.0.0.1', port: 20012 }
 
-  const { 
-    receiverIDs
+  const {
+    videoStreamList
   } = useMeeting();
 
   // Hooks
-  const { SnackbarComponent } = useSnackbar();
+  const { showSnackbar, SnackbarComponent } = useSnackbar();
 
-  const { 
+  const {
     toggleAudio, toggleVideo,
-    isAudioMuted, isVideoOff,
-    videoStreamRef,
+    isAudioOn, isVideoOn,
+    videoRef, canvasRef,
     unloadAV, unloadCorelink,
     renderMediaComponent
-  }  = useAVControls(connection.user, connection.workspace);
+  }  = useAV(connection.user, connection.workspace, showSnackbar);
 
   const {
     handleStart, handleMove, handleStop, handleSliderChange,
     displayInput
   } = useRobotControls();
 
-  // -- 
+  // Variables
+  const VIDEO_WPX = `${VIDEO_W}px`;
+  const VIDEO_HPX = `${VIDEO_H}px`;
+
+  // --
   useEffect(() => {
     const handleBeforeUnload = (ev) => {
       ev.preventDefault();
-
-      // end media recorders and tracks
       unloadAV();
-      // disconnect all senders and receivers
       unloadCorelink();
-      
       return ev.returnValue = 'Are you sure you want to close?';
     };
 
@@ -81,8 +75,24 @@ function ControllerPageContent ({ connection, updateConnection }) {
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
-  }, [receiverIDs, unloadAV, unloadCorelink]);
-  
+  }, [unloadAV, unloadCorelink]);
+
+  const applyStyle = () => {
+    const videoElement = document.getElementById('video');
+    if (videoElement) {
+      const isFlipped = videoElement.style.transform === 'rotateY(180deg)';
+      if (isFlipped) {
+        videoElement.style.transform = '';
+        videoElement.style.WebkitTransform = '';
+        videoElement.style.MozTransform = '';
+      } else {
+        videoElement.style.transform = 'rotateY(180deg)';
+        videoElement.style.WebkitTransform = 'rotateY(180deg)';
+        videoElement.style.MozTransform = 'rotateY(180deg)';
+      }
+    }
+  };
+
   return (
     <Box
       height="100vh"
@@ -90,40 +100,34 @@ function ControllerPageContent ({ connection, updateConnection }) {
     <div className='maindiv'>
       Workspace Name : {workspace}
       <div id='controls'>
-        <div id='dock' className='button'>Dock</div>
-        <div id='undock' className='button'>Restart</div>
+        {/* <div id='dock' className='button'>Dock</div>
+        <div id='undock' className='button'>Restart</div> */}
+        <div id='mirror' className='button' onClick={applyStyle}>Mirror Video</div>
       </div>
 
       <Grid container spacing={3}>
         <Grid item xs={4}>
           <React.Fragment key="myVideo">
-            {!isVideoOff ?
-              <video width="400px" ref={videoStreamRef} id="video" autoPlay muted></video>
+            {isVideoOn ?
+              <>
+                <video width={VIDEO_WPX} ref={videoRef} id="video" autoPlay muted></video>
+                <canvas width={VIDEO_WPX} height={VIDEO_HPX} ref={canvasRef} hidden></canvas>
+              </>
               :
               <>
-                <video width="0px" ref={videoStreamRef} id="video" autoPlay muted hidden></video>
-                <Box
-                  width="400px"
-                  height="100%"
-                  display="flex"
-                  justifyContent="center"
-                  alignItems="center"
-                  backgroundColor="lightgrey"
-                  fontSize="2rem"
-                >
-                  {connection.user}
-                </Box>
+                <video width={VIDEO_WPX} ref={videoRef} id="video" autoPlay muted hidden></video>
+                <canvas width={VIDEO_WPX} height={VIDEO_HPX} ref={canvasRef}></canvas>
               </>
-          }
+            }
           </React.Fragment>
         </Grid>
 
-        {receiverIDs.length > 0 ?
+        {videoStreamList.length > 0 ?
           <>
-            {receiverIDs.map((obj, i) => {
+            {videoStreamList.map((obj, i) => {
               return (
                 <React.Fragment key={obj.streamID}>
-                  {renderMediaComponent(obj.streamID, i)}
+                  {renderMediaComponent(obj.streamID, obj.user, i)}
                 </React.Fragment>
               );
             })}
@@ -194,12 +198,12 @@ function ControllerPageContent ({ connection, updateConnection }) {
           <Grid container spacing={7}>
             <Grid item>
               <IconButton onClick={toggleAudio}>
-                {isAudioMuted ? <MicOffIcon/> : <KeyboardVoiceIcon/>}
+                {isAudioOn ? <KeyboardVoiceIcon/> : <MicOffIcon/>}
               </IconButton>
             </Grid>
             <Grid item>
               <IconButton onClick={toggleVideo}>
-                {isVideoOff ? <VideocamOffIcon/> : <VideocamIcon/>}
+                {isVideoOn ? <VideocamIcon/> : <VideocamOffIcon/>}
               </IconButton>
             </Grid>
           </Grid>

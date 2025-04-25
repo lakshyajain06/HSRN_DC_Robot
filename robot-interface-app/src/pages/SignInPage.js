@@ -144,6 +144,7 @@ export default function SignInPage({ connection, updateConnection }) {
               type="text"
               id="Host"
               autoComplete="current-host"
+              defaultValue="corelink.hsrn.nyu.edu"
             />
             <Button
               type="submit"

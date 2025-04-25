@@ -16,20 +16,20 @@ To build docker image:
 ``` shell
 $ docker-compose -p robot build
 ```
-  
+
 To run in docker:
 ``` shell
-$ docker run -it manager bash
+$ docker-compose -p robot run --rm state-manager bash
 ```
-If error, try `sh` instead of `bash`.  
+If error, try `sh` instead of `bash`.
 
 Docker container mounts:
 - ./src
 - ./CMakeLists.txt
 - ./cmake.env
 
-Rebuild if non-mounted files are modified. 
- 
+Rebuild if non-mounted files are modified.
+
 <b>NOTE:</b> On container exit, anonymous volumes / any file created in docker that is not directly mounted to your local directory will be deleted.
 
 Optionally, on rebuild, run prune to rid of obsolete images:
