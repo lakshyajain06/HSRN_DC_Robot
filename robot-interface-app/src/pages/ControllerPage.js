@@ -19,6 +19,7 @@ import useAV from '../hooks/AV';
 import useRobotControls from '../hooks/RobotControls';
 
 import {MeetingProvider, useMeeting} from '../contexts/MeetingContext';
+import {startPos, maxContraints, minContraints} from '../constants/motor_const';
 import { VIDEO_W, VIDEO_H } from '../constants/corelink_const';
 
 export default function ControllerPage({ connection, updateConnection }) {
@@ -53,7 +54,8 @@ function ControllerPageContent ({ connection, updateConnection }) {
   }  = useAV(connection.user, connection.workspace, showSnackbar);
 
   const {
-    handleStart, handleMove, handleStop, handleSliderChange,
+    handleStart, handleMove, handleStop,
+    renderTick, sliderRef, sliderTextRef, sliderValues,
     displayInput
   } = useRobotControls();
 
@@ -138,14 +140,14 @@ function ControllerPageContent ({ connection, updateConnection }) {
       </Grid>
 
     </div>
-    
+
     <div>
     <Box
       sx={{
         position: 'fixed',
         top: 16,
         right: 16,
-        width: 250,
+        // width: 300,
         p: 2,
         zIndex: 1300, // stay on top
       }}
@@ -156,29 +158,36 @@ function ControllerPageContent ({ connection, updateConnection }) {
         </Typography>
 
         <Box sx={{ display: 'flex', flexDirection: 'row', gap: 2 }}>
-          {[1, 2, 3, 4, 5].map((val) => (
+          {[0, 1, 2, 3, 4].map((val) => (
             <Box key={val} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <Typography>{val}</Typography>
+              <Typography>{val+1}</Typography>
               <Slider
+                ref = {(el) => {sliderRef.current[val] = el}}
+                key = {`slider-${val}-${renderTick}`}
                 orientation="vertical"
                 valueLabelDisplay="auto"
-                defaultValue={50}
-                aria-label={`Slider ${val}`}
+                defaultValue={sliderValues.current[val]}
+                aria-label={`Slider ${val + 1}`}
                 getAriaValueText={valuetext}
-                sx={{ height: 300 }}
-                min={0}
-                max={270}
-                step={0.01}
-                onChange={(event, newValue) => handleSliderChange(val, newValue)}
+                min={minContraints[val]}
+                max={maxContraints[val]}
+                step={1}
+                sx={{
+                  height: 300,
+                  pointerEvents: 'none',
+                  '& input': {pointerEvents: 'auto'},
+                  '& .MuiSlider-thumb': {display: 'none'}
+                }}
               />
+              <div ref={(el) => {sliderTextRef.current[val] = el}}>null</div>
             </Box>
           ))}
         </Box>
       </Paper>
     </Box>
-      
+
     </div>
-   
+
     <Box
       position="fixed"
       width="100vw"
@@ -230,7 +239,6 @@ function ControllerPageContent ({ connection, updateConnection }) {
                   Battery: 100%
                 </Box>
               </Grid>
-              
               <Grid item xs={4}>
                 <Joystick
                   start={handleStart}
