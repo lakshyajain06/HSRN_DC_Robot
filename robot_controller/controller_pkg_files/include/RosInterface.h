@@ -3,6 +3,7 @@
 
 #include "rclcpp/rclcpp.hpp"
 #include "geometry_msgs/msg/twist.hpp"
+#include "robot_controller_interfaces/msg/servo_poses.hpp"
 #include <chrono>
 
 
@@ -10,18 +11,15 @@ class RosInterface : public rclcpp::Node
 {
 public:
     RosInterface();
-    float& getRefX();
-    float& getRefY();
+
+    void publishNavData(float x, float y);
+    void publishMotorData(uint8_t id, double position);
+    
 
 private:
 
-    void timer_callback();
-
-    rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr publisher;
-    rclcpp::TimerBase::SharedPtr timer;
-
-    float vel_x = 0.0;
-    float vel_y = 0.0;
+    rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr navPublisher;
+    rclcpp::Publisher<robot_controller_interfaces::msg::ServoPoses>::SharedPtr motorPublisher;
 
 };
 

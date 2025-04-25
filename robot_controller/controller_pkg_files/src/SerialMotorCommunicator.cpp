@@ -38,3 +38,50 @@ void SerialMotorCommunicator::sendMoveMotorCommand(uint8_t motorId, int position
 
     serialPort.Write(buffer);
 }
+
+int SerialMotorCommunicator::readMotorCommand(uint8_t motorId)
+{
+    // LibSerial::DataBuffer buffer(10, 0xFF); // header
+
+    LibSerial::DataBuffer buffer;
+    buffer.push_back(0x55);
+    buffer.push_back(0x55);
+
+    buffer.push_back(0x04); // length of buffer (num servos * 3 + 5)
+    buffer.push_back(0x15); // command (read motor)
+    buffer.push_back(0x01); // num servos
+
+    buffer.push_back(motorId); // motor ID
+
+    serialPort.Write(buffer);
+
+    std::vector<uint8_t> data;
+    uint8_t currByte = 0;
+
+    serialPort.ReadByte(currByte, 20); //read one byte if it comes in 5 miliseconds
+    
+    if (currByte == 0x55)
+    {
+        data.push_back(currByte);
+        for (size_t i = 0; i < 7; ++i)
+        {
+            serialPort.ReadByte(currByte);
+            data.push_back(currByte);
+        }
+        std::cout << std::endl;
+    }
+    else
+    {
+        std::cerr << "No data received" << std::endl;
+    }
+    
+    if (data[3] == 0x15)
+    {
+        return 0xffff & (data[6] | (0xff00 & (data[7] << 8)));
+    }
+    else
+    {
+        std::cout << "Reading wrong command" << std::endl;
+        return -1;
+    }    
+}

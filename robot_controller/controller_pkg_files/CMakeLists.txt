@@ -34,7 +34,7 @@ if (EXISTS "${PROJECT_SOURCE_DIR}/.env")
 endif ()
 
 
-ament_target_dependencies(robot-controller rclcpp geometry_msgs)
+ament_target_dependencies(robot-controller rclcpp geometry_msgs robot_controller_interfaces)
 ament_target_dependencies(motor-node rclcpp robot_controller_interfaces)
 
 target_compile_definitions(robot-controller PUBLIC

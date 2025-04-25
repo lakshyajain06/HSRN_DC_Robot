@@ -7,9 +7,11 @@
 class Motor
 {
 public:
-    Motor(uint8_t id, SerialMotorCommunicator& serialMotorCommunicator);
+    Motor(uint8_t id, SerialMotorCommunicator& serialMotorCommunicator, float maxPos, float minPos, float startPos);
 
     void move_to_pos(float pos);
+
+    double get_actual_pos() const;
 
     uint8_t get_id() const;
     float get_pos() const;
@@ -17,7 +19,9 @@ public:
 private:
     uint8_t ID;
     SerialMotorCommunicator& serialMotorCommunicator;
-    float position;  
+    float position;
+    float maxPos;
+    float minPos;
 };
 
 #endif

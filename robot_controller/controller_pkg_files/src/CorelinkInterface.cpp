@@ -2,10 +2,7 @@
 
 
 // constructor for the CorelinkInterface class
-CorelinkInterface::CorelinkInterface(float& x, float& y) : x_pos(x), y_pos(y)
-{
-    
-}
+CorelinkInterface::CorelinkInterface(std::shared_ptr<RosInterface> controller) : rosController(controller) {}
 
 
 void CorelinkInterface::onChannelInit(corelink::core::network::channel_id_type channelId) 
@@ -119,9 +116,34 @@ void CorelinkInterface::createReceiver()
         {
             std::string s(data.begin(), data.end());
             corelink::utils::json decoder(s);
-            x_pos = (float) decoder.get_double("x");
-            y_pos = (float) decoder.get_double("y");
-            // std::cout << "x: " << x_pos << ", y: " << y_pos <<"\n";
+            std::string type = decoder.get_str("controlType");
+            
+            if (type == "nav")
+            {
+                rosController->publishNavData(decoder.get_double("x"), decoder.get_double("y"));
+            }
+            else if (type == "motor")
+            {
+                
+                std::cout << "motor id: : " << decoder.get_int("id") << "\n";
+                std::cout << "motor id: : " << decoder.get_int("pos") << "\n";
+		if (decoder.get_int("pos") !=0)
+		{
+                    rosController->publishMotorData(decoder.get_int("id"), decoder.get_int("pos"));
+		}
+		else if (decoder.get_double("pos") != 0)
+		{
+                    rosController->publishMotorData(decoder.get_int("id"), decoder.get_double("pos"));
+		}
+		else {
+                    rosController->publishMotorData(decoder.get_int("id"), 0);
+		}
+
+            }
+            else
+            {
+                std::cout << "Unknown Control Type Received: " << type << "\n";
+            }
         }
         else
         {
