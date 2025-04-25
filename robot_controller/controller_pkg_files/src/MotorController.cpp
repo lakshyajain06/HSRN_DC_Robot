@@ -10,8 +10,8 @@
 class motor_controller : public rclcpp::Node
 {
 
-const double startPos[5] = {227.7, 270, 135, 192.6, 270};
-const double upperPos[5] = {240, 270, 270, 255, 270};
+const double startPos[5] = {140, 270, 135, 108, 270};
+const double upperPos[5] = {220, 270, 270, 255, 270};
 const double lowerPos[5] = {30, 0, 0, 15, 164};
 
 public:
@@ -21,7 +21,7 @@ public:
         for (int i = 1; i < (numOfMotors + 1); ++i)
         {
             motors.emplace_back(i, serialMotorCommunicator, upperPos[i-1], lowerPos[i-1], startPos[i-1]);
-            motors[i-1].move_to_pos(startPos[i-1]);
+            motors[i-1].move_to_pos_time(startPos[i-1], 1000);
         }
         subscription_ = this->create_subscription<robot_controller_interfaces::msg::ServoPoses>(
             "motor_data", 10, std::bind(&motor_controller::topic_callback, this, std::placeholders::_1));

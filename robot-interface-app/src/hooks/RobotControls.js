@@ -77,16 +77,26 @@ const useRobotControls = () => {
       input.current.x = -1;
     } else if (event.key === 'ArrowRight' || lowerCaseKey === 'd') {
       input.current.x = 1;
-    } else if (['1', '2', '3', '4', '5'].includes(event.key)) {
-      const i = parseInt(event.key) - 1;
+    } else if (['!', '2', '3', '4', '%'].includes(event.key)) {
+      // if (['!', '%'].includes(event.key)) {
+      //   const i = shiftedToNumber[event.key] - 1;
+      // } else {
+      //   const i = parseInt(event.key) - 1;
+      // }
+      const i = (['!', '%'].includes(event.key) ? shiftedToNumber[event.key] : parseInt(event.key)) - 1;
       if (sliderValues.current[i] + step <= maxContraints[i]) {
         sliderValues.current[i] = sliderValues.current[i] + step;
         setSliderValue(i, sliderValues.current[i]);
         corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "motor", id: i+1, pos: sliderValues.current[i]})), { type: 'robot-control' });
         forceRerender();
       }
-    } else if (['!', '@', '#', '$', '%'].includes(event.key)) {
-      const i = shiftedToNumber[event.key] - 1;
+    } else if (['1', '@', '#', '$', '5'].includes(event.key)) {
+      // if (['1', '5'].includes(event.key)) {
+      //   const i = parseInt(event.key) - 1;
+      // } else {
+      //   const i = shiftedToNumber[event.key] - 1;
+      // }
+      const i = (['1', '5'].includes(event.key) ? parseInt(event.key) - 1 : shiftedToNumber[event.key] - 1);
       if (sliderValues.current[i] - step >= minContraints[i]) {
         sliderValues.current[i] = sliderValues.current[i] - step;
         setSliderValue(i, sliderValues.current[i]);
