@@ -1,6 +1,7 @@
 services:
   robot_controller:
     image: robot_controller:latest
+    network_mode: host
     container_name: robot_controller
     privileged: true
     build:

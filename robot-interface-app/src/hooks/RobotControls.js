@@ -14,7 +14,8 @@ const useRobotControls = () => {
   const [displayInput, setDisplayInput] = useState({x: 0, y: 0})
 
   // const sliderInput = useRef({ 1: 50, 2: 50, 3: 50, 4: 50 , 5:50});
-  const sliderValues = useRef({});
+  // const sliderValues = useRef({});
+  const sliderTimeStamp = useRef(Date.now());
 
   // state that tracks all keys that are currently pressed
   const keys = useRef([])
@@ -70,6 +71,9 @@ const useRobotControls = () => {
         else { input.current.x = 0; }
 
       }
+        input.current.y = joystickInput.current.y;
+        input.current.x = joystickInput.current.x;
+      
 
     }, 50)
 
@@ -93,19 +97,12 @@ const useRobotControls = () => {
     joystickInput.current.y = event.y;
   };
   const handleSliderChange = (sliderId, value) => {
-    sliderValues.current[sliderId] = value;
+    if (Date.now() - sliderTimeStamp.current > 10) {
+      corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "motor", id: sliderId, pos: value})), { type: 'robot-control' });
+      console.log("Sending: ", sliderId, " ", value);
+      sliderTimeStamp.current = Date.now();
+    }
   };
-  useEffect(() =>{
-    const interval = setInterval(() => {
-      if (controlSenderID) {
-        Object.entries(sliderValues.current).forEach(([sliderId, value]) => {
-        console.log(sliderId, " ", value);
-        corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "motor", id: sliderId, pos: value})), { type: 'robot-control' });
-        });
-      }
-    },50);
-    return () => clearInterval(interval);
-  },[controlSenderID]);
 
   // const handleSliderChange = (sliderId, value) => { 
   //   if (controlSenderID) {
@@ -128,6 +125,7 @@ function str2ab(str) {
     }
     return buf
 }
+
 
 
 export default useRobotControls;

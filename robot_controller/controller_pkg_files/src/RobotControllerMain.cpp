@@ -9,7 +9,7 @@ int main(int argc, char * argv[])
 
     std::cout << "Program running ..." << std::endl;
 
-    CorelinkInterface controlData(node->getRefX(), node->getRefY());
+    CorelinkInterface controlData(node);
     controlData.createControlChannel();   
 
     rclcpp::spin(node);

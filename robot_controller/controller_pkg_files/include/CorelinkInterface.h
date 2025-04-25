@@ -2,10 +2,11 @@
 #define CORELINKINTERFACE_H
 
 #ifndef HOST_IP
-#define HOST_IP "127.0.0.1"
+#define HOST_IP "corelink.hpc.nyu.edu"
 #endif
 
 #include "corelink_all.hpp"
+#include "RosInterface.h"
 
 
 template<typename t> using in = corelink::in<t>;
@@ -16,7 +17,7 @@ class CorelinkInterface
 
 public:
 
-    CorelinkInterface(float& x, float& y);
+    CorelinkInterface(std::shared_ptr<RosInterface> rosController);
 
     void onChannelInit(corelink::core::network::channel_id_type channelId);
     void onChannelUninit(corelink::core::network::channel_id_type channelId);
@@ -37,16 +38,15 @@ private:
     
     bool done = false;
 
-    std::string workspace = "Holodeck";
-    std::string streamType = "robotControl";
+    std::string workspace = "Chalktalk";
+    std::string streamType = "robot-control";
 
     std::string username = "Testuser";
     std::string password = "Testpassword";
     // std::string endpoint = "corelink.hpc.nyu.edu";
     std::string endpoint = HOST_IP;
 
-    float& x_pos;
-    float& y_pos;
+    std::shared_ptr<RosInterface> rosController;
 
 };
 
