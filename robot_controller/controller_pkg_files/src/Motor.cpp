@@ -23,6 +23,20 @@ void Motor::move_to_pos(float pos)
     cout << "Motor position set to." << pos << endl;
 }
 
+void Motor::move_to_pos_time(float pos, int time)
+{
+    if (pos < minPos || pos > maxPos)
+    {
+        cout << "Invalid position. Position must be between 0 and 270." << endl;
+        return;
+    }
+
+    position = pos;
+    int pulsePos = static_cast<int>(pos * 100 / 27); // Convert position to pulse value
+    serialMotorCommunicator.sendMoveMotorCommand(ID, pulsePos, time); // Send command to move motor
+    cout << "Motor position set to." << pos << endl;
+}
+
 double Motor::get_actual_pos() const
 {
     int pulsePos = serialMotorCommunicator.readMotorCommand(ID); // Get the actual position from the motor

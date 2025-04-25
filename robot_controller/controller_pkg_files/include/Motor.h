@@ -10,6 +10,7 @@ public:
     Motor(uint8_t id, SerialMotorCommunicator& serialMotorCommunicator, float maxPos, float minPos, float startPos);
 
     void move_to_pos(float pos);
+    void move_to_pos_time(float pos, int time);
 
     double get_actual_pos() const;
 
