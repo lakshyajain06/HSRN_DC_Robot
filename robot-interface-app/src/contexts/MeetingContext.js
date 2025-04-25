@@ -8,8 +8,9 @@ export const MeetingProvider = ({ children }) => {
   const [videoSenderID, setVideoSenderID] = useState(null);
   const [audioSenderID, setAudioSenderID] = useState(null);
   const [controlSenderID, setControlSenderID] = useState(null);
-  const [receiverIDs, setReceiverIDs] = useState([]);
-  const [initMediaSource, setInitMediaSource] = useState(false);
+  const [videoStreamList, setVideoStreamList] = useState([]);
+  const [audioStreamList, setAudioStreamList] = useState([]);
+  const [initAV, setInitAV] = useState(false);
 
   return (
     <MeetingContext.Provider
@@ -17,8 +18,9 @@ export const MeetingProvider = ({ children }) => {
         videoSenderID, setVideoSenderID,
         audioSenderID, setAudioSenderID,
         controlSenderID, setControlSenderID,
-        receiverIDs, setReceiverIDs,
-        initMediaSource, setInitMediaSource,
+        videoStreamList, setVideoStreamList,
+        audioStreamList, setAudioStreamList,
+        initAV, setInitAV,
       }}>
       {children}
     </MeetingContext.Provider>

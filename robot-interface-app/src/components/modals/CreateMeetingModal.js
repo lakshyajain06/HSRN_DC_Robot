@@ -38,32 +38,32 @@ export default function CreateMeetingModal( {label, title, description, connecti
     let users = [connection.user];
     let host = connection.user;
     setWorkspace(data.get('workspace'));
-    
+
     /** HANDSHAKE START **/
 
     let response = "";
     let sender = connection.senderID;
 
-    const run = async () => {
-      try {
-        if (sender) {
-          let msg = "createMeeting";
-          let header = {
-            user: connection.user
-          }
-          console.log("Sending: " + JSON.stringify(msg) + " from " + sender);
+    // const run = async () => {
+    //   try {
+    //     if (sender) {
+    //       let msg = "createMeeting";
+    //       let header = {
+    //         user: connection.user
+    //       }
+    //       console.log("Sending: " + JSON.stringify(msg) + " from " + sender);
           
-          let buffer = new TextEncoder().encode(msg);
-          response = await corelink.send(sender, buffer, header);
-        }
-      } catch (err) {
-        console.log(err);
-      }  
-    }
+    //       let buffer = new TextEncoder().encode(msg);
+    //       response = await corelink.send(sender, buffer, header);
+    //     }
+    //   } catch (err) {
+    //     console.log(err);
+    //   }  
+    // }
     
-    if (connection.user) {  // Connected to client
-      run();
-    }
+    // if (connection.user) {  // Connected to client
+    //   run();
+    // }
 
     let statemgmt_stream = await corelink.listStreams({workspaces: connection.smWorkspace, types: 'statemgmt'}).catch((err) => { console.log(err) });
     if (statemgmt_stream.senderList.length == 0) {

@@ -1,36 +1,62 @@
-import React, {useState, useEffect, useRef, useCallback} from 'react';
+import {useEffect, useRef} from 'react';
 import corelink from "../corelink.lib"
 
 import {useMeeting} from '../contexts/MeetingContext';
-import useConnect from './Connect';
-import useUnloadCorelink from './Unload';
+import useCanvas from '../hooks/Canvas';
+import useUnloadCorelink from '../hooks/Unload';
+import { AUDIO_TYPE, VIDEO_TYPE, ROBOT_CONTROL_TYPE, VIDEO_W, VIDEO_H } from '../constants/corelink_const';
 
-const useCorelink = ({user, workspace, mediaRecorder, audioMediaRecorder, mediaSources, mediaSourceBuffers, updateBuffers}) => {
+const useCorelink = ({user, workspace, audioNode, canvasListRef, contextListRef, statusListRef, isStreaming}) => {
     corelink.setDebug(false);
 
     const {
         videoSenderID, setVideoSenderID,
         audioSenderID, setAudioSenderID,
         controlSenderID, setControlSenderID,
-        receiverIDs, setReceiverIDs,
-        initMediaSource
+        videoStreamList, setVideoStreamList,
+        audioStreamList, setAudioStreamList
     } = useMeeting();
 
-    const receiverIDsRef = useRef(receiverIDs);
+    const { setNameCanvasB } = useCanvas();
 
-    useEffect(() => {
-        receiverIDsRef.current = receiverIDs;
-    }, [receiverIDs]);
-
-    const myReceiverID = useRef(null);
+    const videoStreamListRef = useRef(videoStreamList);
+    const audioStreamListRef = useRef(audioStreamList);
     const startedInit = useRef(false);
 
     useEffect(() => {
+        videoStreamListRef.current = videoStreamList;
+        audioStreamListRef.current = audioStreamList;
+    }, [videoStreamList, audioStreamList]);
+
+    const myReceiverID = useRef(null);
+
+    const audio_sender_type = `${AUDIO_TYPE}`;
+    const video_sender_type = `${VIDEO_TYPE}`;
+    const robot_control_type = `${ROBOT_CONTROL_TYPE}`;
+
+    useEffect(() => {
         const initCorelinkStreams = async () => {
-            if (startedInit.current) {
-                return;
+
+            // Create senders
+            try {
+                const videoSenderID = await corelink.createSender({
+                    workspace: workspace, protocol: 'ws', type: video_sender_type
+                });
+                setVideoSenderID(videoSenderID);
+
+                const controlSenderID = await corelink.createSender({
+                    workspace: workspace, protocol: 'ws', type: robot_control_type
+                });
+                setControlSenderID(controlSenderID);
+
+                const audioSenderID = await corelink.createSender({
+                    workspace: workspace, protocol: 'ws', type: audio_sender_type
+                });
+                setAudioSenderID(audioSenderID);
+
+            } catch (e) {
+                console.log(e);
             }
-            startedInit.current = true;
 
             // Create receiver
             try {
@@ -42,77 +68,86 @@ const useCorelink = ({user, workspace, mediaRecorder, audioMediaRecorder, mediaS
                 myReceiverID.current = response.streamID;
                 console.log("createReceiver:", response.streamList);
                 for (const stream of response.streamList) {
-                    if (stream.user !== user) {
+                    if (stream.user !== user && (stream.type === video_sender_type || stream.type === audio_sender_type)) {
                         try {
-                            await corelink.subscribe({ streamIDs: [stream.streamID] });
-
-                            const newStream = {
-                                streamID: stream.streamID,
-                                type: stream.type,
-                                meta: stream.meta || '',
-                                user: stream.user || '',
-                                apps: stream.apps || []
-                            };
-
-                            setReceiverIDs(prev => {
-                                console.log('Current receiverIDs:', prev);
-                                console.log('Adding new stream:', newStream);
-                                return [...prev, newStream];
-                            });
+                            if (stream.type === video_sender_type) {
+                                await corelink.subscribe({ streamIDs: [stream.streamID] });
+                                const newStream = {
+                                    streamID: stream.streamID,
+                                    type: stream.type,
+                                    meta: stream.meta || '',
+                                    user: stream.user || '',
+                                    apps: stream.apps || []
+                                };
+                                setVideoStreamList(prev => {
+                                    console.log('Current videoStreamList:', prev);
+                                    console.log('Adding new stream:', newStream);
+                                    return [...prev, newStream];
+                                });
+                            } else if (stream.type === audio_sender_type) {
+                                await corelink.subscribe({ streamIDs: [stream.streamID] });
+                                const newStream = {
+                                    streamID: stream.streamID,
+                                    type: stream.type,
+                                    meta: stream.meta || '',
+                                    user: stream.user || '',
+                                    apps: stream.apps || []
+                                };
+                                setAudioStreamList(prev => {
+                                    console.log('Current audioStreamList:', prev);
+                                    console.log('Adding new stream:', newStream);
+                                    return [...prev, newStream];
+                                });
+                            }
                         } catch (e) {
                             console.error('Error subscribing to stream:', e);
                         }
                     }
                 }
-                setReceiverIDs(response.streamList);
+                // setReceiverIDs(response.streamList);
             } catch (e) {
                 console.log(e);
             }
-
-            // Create senders
-            try {
-                const videoSenderID = await corelink.createSender({
-                    workspace: workspace, protocol: 'ws', type: 'browser-video'
-                });
-                setVideoSenderID(videoSenderID);
-
-                const controlSenderID = await corelink.createSender({
-                    workspace: workspace, protocol: 'ws', type: 'robot-control'
-                });
-                setControlSenderID(controlSenderID);
-
-                const audioSenderID = await corelink.createSender({
-                    workspace: workspace, protocol: 'ws', type: 'browser-audio'
-                });
-                setAudioSenderID(audioSenderID);
-            } catch (e) {
-                console.log(e);
-            }
-        }
+        };
 
         const initCorelinkData = async () => {
             initCorelinkStreams().then(() => {
 
                 corelink.on('receiver', async (data) => {
-                    if (data.streamID && (data.type === 'browser-video' || data.type === 'browser-audio')) {
-                        const existingStream = receiverIDsRef.current.find(stream => stream.streamID === data.streamID);
+                    if (data.streamID && (data.type === video_sender_type || data.type === audio_sender_type)) {
+                        let existingStream = videoStreamListRef.current.find(stream => stream.streamID === data.streamID);
+                        if (!existingStream) { existingStream = audioStreamListRef.current.find(stream => stream.streamID === data.streamID); }
                         if (!existingStream && data.streamID !== videoSenderID && data.streamID !== audioSenderID) {
                             try {
-                                await corelink.subscribe({  streamIDs: [data.streamID] });
-
-                                const newStream = {
-                                    streamID: data.streamID,
-                                    type: data.type,
-                                    meta: data.meta || '',
-                                    user: data.user || '',
-                                    apps: data.apps || []
-                                };
-
-                                setReceiverIDs(prev => {
-                                    console.log('Current receiverIDs:', prev);
-                                    console.log('Adding new stream:', newStream);
-                                    return [...prev, newStream];
-                                });
+                                if (data.type === video_sender_type) {
+                                    await corelink.subscribe({ streamIDs: [data.streamID] });
+                                    const newStream = {
+                                        streamID: data.streamID,
+                                        type: data.type,
+                                        meta: data.meta || '',
+                                        user: data.user || '',
+                                        apps: data.apps || []
+                                    };
+                                    setVideoStreamList(prev => {
+                                        console.log('Current videoStreamList:', prev);
+                                        console.log('Adding new stream:', newStream);
+                                        return [...prev, newStream];
+                                    });
+                                } else if (data.type === audio_sender_type) {
+                                    await corelink.subscribe({ streamIDs: [data.streamID] });
+                                    const newStream = {
+                                        streamID: data.streamID,
+                                        type: data.type,
+                                        meta: data.meta || '',
+                                        user: data.user || '',
+                                        apps: data.apps || []
+                                    };
+                                    setAudioStreamList(prev => {
+                                        console.log('Current audioStreamList:', prev);
+                                        console.log('Adding new stream:', newStream);
+                                        return [...prev, newStream];
+                                    });
+                                }
                             } catch (e) {
                                 console.error('Error subscribing to stream:', e);
                             }
@@ -123,48 +158,103 @@ const useCorelink = ({user, workspace, mediaRecorder, audioMediaRecorder, mediaS
                 });
 
                 corelink.on('sender', async (data) => {
-                    if (mediaRecorder.current) {
-                        mediaRecorder.current.stop();
-                        mediaRecorder.current.start(1000);
-                    }
-                    if (audioMediaRecorder.current) {
-                        audioMediaRecorder.current.stop();
-                        audioMediaRecorder.current.start(10);
-                    }
+                    console.log('on sender: ', data);
+                    notifyAudio(isStreaming.current);
                 });
 
                 corelink.on('data', (streamID, data, header) => {
-                    console.log('Data receiverIDs:', receiverIDsRef.current);
-                    if (header.type === 'video' || header.type === 'audio') {
-                        const index = receiverIDsRef.current.findIndex(x => x.streamID === streamID);
-                        if (mediaSourceBuffers.current[index]
-                            && !mediaSourceBuffers.current[index].updating
-                            && updateBuffers.current[index].length === 0
-                            && mediaSources.current[index].readyState === 'open'
-                        ) {
-                        try {
-                            mediaSourceBuffers.current[index].appendBuffer(data);
-                        } catch (e) {
-                            console.log('videoElement error = ', e)
-                        };
-                        } else if (mediaSourceBuffers.current[index]) {
-                        updateBuffers.current[index].push(data);
+                    if (header.type === 'video') {
+                        const index = videoStreamListRef.current.findIndex(x => x.streamID === streamID);
+                        const img = new Image();
+                        img.src = arrayBufferToBase64(data);
+                        img.onload = () => {
+                            const ctx = contextListRef.current[index];
+                            ctx.drawImage(img, 0, 0, VIDEO_W, VIDEO_H);
                         }
+                    }
+                    if (header.type === 'audio') {
+                        const floatArray = new Float32Array(data);
+                        if (audioNode.current && audioNode.current.port) {
+                            audioNode.current.port.postMessage(floatArray, [floatArray.buffer]);
+                        }
+                    }
+                    if (header.type === 'video update' && data.byteLength === 0) {
+                        const index = videoStreamListRef.current.findIndex(x => x.streamID === streamID);
+                        const user = videoStreamListRef.current[index].user;
+                        setNameCanvasB(user, contextListRef.current[index]);
+                    }
+                    if (header.type === 'audio update') {
+                        const index = audioStreamListRef.current.findIndex(x => x.streamID === streamID);
+                        const statusRef = statusListRef.current[index];
+                        statusRef.textContent = data.byteLength === 0 ? 'Muted' : 'Unmuted';
+                    }
+                });
+
+                corelink.on('stale', (msg) => {
+                    console.log('stale: ', msg);
+                    let type = VIDEO_TYPE;
+                    let index = videoStreamListRef.current.findIndex(x => x.streamID === msg.streamID);
+                    if (index === -1) { index = audioStreamListRef.current.findIndex(x => x.streamID === msg.streamID);
+                                       type = AUDIO_TYPE; }
+                    if (index === -1) { type = null; }
+
+                    if (type === VIDEO_TYPE) {
+                        if (canvasListRef.current[index]) {
+                            canvasListRef.current[index].width = 0;
+                            canvasListRef.current.splice(index, 1);
+                            contextListRef.current.splice(index, 1);
+                        } else {
+                            console.warn(`Canvas at index ${index} is undefined.`);
+                        }
+                        setVideoStreamList(prev => prev.filter(stream => stream.streamID !== msg.streamID));
+                        console.log('Video stream removed: ', msg.streamID);
+                    } else if (type === AUDIO_TYPE) {
+                        setAudioStreamList(prev => prev.filter(stream => stream.streamID !== msg.streamID));
+                        console.log('Audio stream removed: ', msg.streamID);
                     }
                 });
             });
-        }
+        };
 
-        if (initMediaSource && receiverIDsRef.current && receiverIDsRef.current.length === 0) {
+        if (!startedInit.current && videoStreamListRef.current && videoStreamListRef.current.length === 0 && audioStreamListRef.current && audioStreamListRef.current.length === 0) {
+            console.log("Starting initCorelinkData...");
+            startedInit.current = true;
             initCorelinkData();
         }
 
-    }, [initMediaSource, setReceiverIDs, receiverIDsRef, myReceiverID]);
+    }, [setVideoStreamList, setAudioStreamList, videoStreamListRef, audioStreamListRef, myReceiverID, startedInit, audioNode, setNameCanvasB]);
 
-    const { unloadCorelink } = useUnloadCorelink(workspace);
+    function arrayBufferToBase64(buffer) {
+        const bytes = new Uint8Array(buffer);
+        const binaryString = String.fromCharCode.apply(null, bytes);
+        return "data:image/webp;base64," + btoa(binaryString);
+    }
+
+    const unloadCorelink = useUnloadCorelink(workspace);
+
+    const sendVideo = (buffer) => {
+        // console.log("Sending video buffer: ", buffer);
+        corelink.send(videoSenderID, buffer, { type: 'video' });
+    }
+
+    const sendAudio = (buffer) => {
+        // console.log("Sending audio buffer: ", buffer);
+        corelink.send(audioSenderID, buffer, { type: 'audio' });
+    }
+
+    const notifyVideo = (isOn) => {
+        const data = new Uint8Array(isOn ? 1 : 0);
+        corelink.send(videoSenderID, data, { type: 'video update' });
+    }
+
+    const notifyAudio = (isOn) => {
+        const data = new Uint8Array(isOn ? 1 : 0);
+        corelink.send(audioSenderID, data, { type: 'audio update' });
+    }
 
     return {
-        unloadCorelink
+        unloadCorelink,
+        sendVideo, sendAudio, notifyVideo, notifyAudio
     };
 }
 

@@ -4,17 +4,15 @@ import { useNavigate } from 'react-router-dom';
 import { Box, CircularProgress } from '@mui/material';
 
 export default function PreLandingPage ( {connection, updateConnection} ){
-    
+
     const [senderID, setSenderID] = useState(connection.senderID);
-    const startedInit = useRef(false);  // ensure only one sender request sent
+    const [startedInit, setStartedInit] = useState(false);  // ensure only one sender request sent
     const navigate = useNavigate();
 
     useEffect(() => {
         const sendState = async () => {
-            if (startedInit.current) {
-                return;
-            }
-            startedInit.current = true;
+            if (startedInit) return;
+            setStartedInit(true);
 
             const corelink_consts = {
                 tcp_control_port: 20010,
@@ -38,7 +36,7 @@ export default function PreLandingPage ( {connection, updateConnection} ){
                 corelink.on(sender, (data, header) => {
                     console.log("Received: " + data + " from " + header.user);
                 });
-                
+
             } catch (err) {
                 console.log(err);
                 startedInit.current = false;
@@ -53,7 +51,7 @@ export default function PreLandingPage ( {connection, updateConnection} ){
                     user: connection.user
                     }
                     console.log("Sending: " + JSON.stringify(msg) + " from " + sender);
-                    
+
                     let buffer = new TextEncoder().encode(msg);
                     await corelink.send(sender, buffer, header);
                 }
@@ -64,7 +62,7 @@ export default function PreLandingPage ( {connection, updateConnection} ){
 
         console.log("Creating states sender: " + connection.user);
         sendState();
-    }, []);
+    }, [startedInit]);
 
     useEffect(() => {
         if (senderID) {
