@@ -108,6 +108,13 @@ const useRobotControls = () => {
 
   useEffect(() =>{
     const interval = setInterval(() => {
+
+      if (joystickInput.current.x || joystickInput.current.y) {
+        // if we're using the joystick
+        input.current.y = joystickInput.current.y;
+        input.current.x = joystickInput.current.x;
+      }
+
       if (controlSenderID) {
         if (!(prevInput.current.x === 0 && input.current.x === 0 && prevInput.current.y === 0 && input.current.y === 0)) {
           prevInput.current.x = input.current.x;
