@@ -56,7 +56,7 @@ function ControllerPageContent ({ connection, updateConnection }) {
   const {
     handleStart, handleMove, handleStop,
     renderTick, sliderRef, sliderTextRef, sliderValues,
-    displayInput
+    displayInput, startAction
   } = useRobotControls();
 
   // Variables
@@ -105,6 +105,8 @@ function ControllerPageContent ({ connection, updateConnection }) {
         {/* <div id='dock' className='button'>Dock</div>
         <div id='undock' className='button'>Restart</div> */}
         <div id='mirror' className='button' onClick={applyStyle}>Mirror Video</div>
+        <div id='startAction' className='button' onClick={startAction}>Start Action</div>
+        {/* <div id='stopAction' className='button' onClick={stopAction}>Stop</div> */}
       </div>
 
       <Grid container spacing={3}>

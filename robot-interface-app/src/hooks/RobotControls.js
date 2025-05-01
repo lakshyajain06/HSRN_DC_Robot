@@ -78,11 +78,6 @@ const useRobotControls = () => {
     } else if (event.key === 'ArrowRight' || lowerCaseKey === 'd') {
       input.current.x = 1;
     } else if (['!', '2', '3', '4', '%'].includes(event.key)) {
-      // if (['!', '%'].includes(event.key)) {
-      //   const i = shiftedToNumber[event.key] - 1;
-      // } else {
-      //   const i = parseInt(event.key) - 1;
-      // }
       const i = (['!', '%'].includes(event.key) ? shiftedToNumber[event.key] : parseInt(event.key)) - 1;
       if (sliderValues.current[i] + step <= maxContraints[i]) {
         sliderValues.current[i] = sliderValues.current[i] + step;
@@ -91,11 +86,6 @@ const useRobotControls = () => {
         forceRerender();
       }
     } else if (['1', '@', '#', '$', '5'].includes(event.key)) {
-      // if (['1', '5'].includes(event.key)) {
-      //   const i = parseInt(event.key) - 1;
-      // } else {
-      //   const i = shiftedToNumber[event.key] - 1;
-      // }
       const i = (['1', '5'].includes(event.key) ? parseInt(event.key) - 1 : shiftedToNumber[event.key] - 1);
       if (sliderValues.current[i] - step >= minContraints[i]) {
         sliderValues.current[i] = sliderValues.current[i] - step;
@@ -105,6 +95,24 @@ const useRobotControls = () => {
       }
     }
   });
+
+  const startAction = useCallback(() => {
+    console.log("Starting action: x:1 y:0");
+    // corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 1, y: 0, time: new Date().toISOString()})), { type: 'robot-control' });
+    setTimeout(() => {
+      console.log("x:0 y:1");
+      // corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 0, y: 1, time: new Date().toISOString()})), { type: 'robot-control' });
+    }, 1000);
+    setTimeout(() => {
+      console.log("x:0 y:0");
+      // corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: -1, y: 0, time: new Date().toISOString()})), { type: 'robot-control' });
+    }, 2000);
+    setTimeout(() => {
+      console.log("x:0 y:0");
+      // corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 0, y: -1, time: new Date().toISOString()})), { type: 'robot-control' });
+    }, 3000);
+    // corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "motor", id: i+1, pos: sliderValues.current[i]})), { type: 'robot-control' });
+  }, []);
 
   useEffect(() => {
     for (let i = 0; i < sliderRef.current.length; i++) {
@@ -129,7 +137,7 @@ const useRobotControls = () => {
         if (!(prevInput.current.x === 0 && input.current.x === 0 && prevInput.current.y === 0 && input.current.y === 0)) {
           prevInput.current.x = input.current.x;
           prevInput.current.y = input.current.y;
-          console.log("Sending: ", input.current.x, " ",input.current.y);
+          // console.log("Sending: ", input.current.x, " ",input.current.y);
           corelink.send(controlSenderID, str2ab(JSON.stringify({ controlType: "nav" , x: input.current.x, y: input.current.y })), { type: 'robot-control' });
           input.current.x = 0;
           input.current.y = 0;
@@ -144,7 +152,8 @@ const useRobotControls = () => {
     handleSliderChange,
     sliderRef, sliderTextRef, sliderValues,
     sliderTextRef, renderTick,
-    displayInput
+    displayInput,
+    startAction
   };
 }
 
