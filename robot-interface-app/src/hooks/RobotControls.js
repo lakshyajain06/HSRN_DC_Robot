@@ -97,20 +97,33 @@ const useRobotControls = () => {
   });
 
   const startAction = useCallback(() => {
+    let interval = null;
     console.log("Starting action: x:1 y:0");
-    // corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 1, y: 0, time: new Date().toISOString()})), { type: 'robot-control' });
+    interval = setInterval(() => {
+      corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 1, y: 0, time: Date.now()})), { type: 'robot-control' });
+    }, 50);
     setTimeout(() => {
       console.log("x:0 y:1");
-      // corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 0, y: 1, time: new Date().toISOString()})), { type: 'robot-control' });
+      clearInterval(interval);
+      interval = setInterval(() => {
+        corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 0, y: 1, time: Date.now()})), { type: 'robot-control' });
+      }, 50);
     }, 1000);
     setTimeout(() => {
       console.log("x:0 y:0");
-      // corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: -1, y: 0, time: new Date().toISOString()})), { type: 'robot-control' });
+      clearInterval(interval);
+      interval = setInterval(() => {
+        corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: -1, y: 0, time: Date.now()})), { type: 'robot-control' });
+      }, 50);
     }, 2000);
     setTimeout(() => {
       console.log("x:0 y:0");
-      // corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 0, y: -1, time: new Date().toISOString()})), { type: 'robot-control' });
+      clearInterval(interval);
+      interval = setInterval(() => {
+        corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 0, y: -1, time: Date.now()})), { type: 'robot-control' });
+      }, 50);
     }, 3000);
+    clearInterval(interval);
     // corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "motor", id: i+1, pos: sliderValues.current[i]})), { type: 'robot-control' });
   }, []);
 
