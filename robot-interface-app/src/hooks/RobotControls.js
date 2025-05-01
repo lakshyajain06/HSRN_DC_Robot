@@ -97,35 +97,35 @@ const useRobotControls = () => {
   });
 
   const startAction = useCallback(() => {
-    let interval = null;
-    console.log("Starting action: x:1 y:0");
-    interval = setInterval(() => {
-      corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 1, y: 0, time: Date.now()})), { type: 'robot-control' });
+    let interval1 = setInterval(() => {
+      console.log("Starting action: x:1 y:0");
+      corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 1.57, y: 0, time: Date.now()})), { type: 'robot-control' });
     }, 50);
     setTimeout(() => {
-      console.log("x:0 y:1");
-      clearInterval(interval);
-      interval = setInterval(() => {
-        corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 0, y: 1, time: Date.now()})), { type: 'robot-control' });
+      clearInterval(interval1);
+      let interval2 = setInterval(() => {
+        console.log("x:0 y:1");
+        corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 0, y: 1.5, time: Date.now()})), { type: 'robot-control' });
       }, 50);
-    }, 1000);
-    setTimeout(() => {
-      console.log("x:0 y:0");
-      clearInterval(interval);
-      interval = setInterval(() => {
-        corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: -1, y: 0, time: Date.now()})), { type: 'robot-control' });
-      }, 50);
-    }, 2000);
-    setTimeout(() => {
-      console.log("x:0 y:0");
-      clearInterval(interval);
-      interval = setInterval(() => {
-        corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 0, y: -1, time: Date.now()})), { type: 'robot-control' });
-      }, 50);
-    }, 3000);
-    clearInterval(interval);
-    // corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "motor", id: i+1, pos: sliderValues.current[i]})), { type: 'robot-control' });
-  }, []);
+      setTimeout(() => {
+        clearInterval(interval2);
+      //   let interval3 = setInterval(() => {
+      //     console.log("x:-1 y:0");
+      //     corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: -1.000001, y: 0, time: Date.now()})), { type: 'robot-control' });
+      //   }, 50);
+      //   setTimeout(() => {
+      //     clearInterval(interval3);
+      //     let interval4 = setInterval(() => {
+      //       console.log("x:0 y:-1");
+      //       corelink.send(controlSenderID, str2ab(JSON.stringify({controlType: "nav", x: 0, y: -1.000001, time: Date.now()})), { type: 'robot-control' });
+      //     }, 50);
+      //     setTimeout(() => {
+      //       clearInterval(interval4);
+      //     }, 1000);
+      //   }, 1000);
+      }, 830);
+    }, 830);
+  }, [controlSenderID]);
 
   useEffect(() => {
     for (let i = 0; i < sliderRef.current.length; i++) {
