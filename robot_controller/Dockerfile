@@ -10,7 +10,8 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/* && \
     git clone https://dev.hsrn.nyu.edu/corelink/corelink-client.git /robot/corelink-client && \
     git clone https://dev.hsrn.nyu.edu/corelink/external-dependencies.git /robot/external-dependencies && \
-    git clone https://github.com/warmcat/libwebsockets.git /robot/external-dependencies/cpp/libwebsockets && \
+# cloning branch of stable 4.3 version 
+    git clone --single-branch --branch v4.3-stable https://github.com/warmcat/libwebsockets.git /robot/external-dependencies/cpp/libwebsockets && \
     apt-get upgrade && \
     apt-get update
 
