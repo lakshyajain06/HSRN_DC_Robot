@@ -16,5 +16,5 @@ services:
       - ./controller_pkg_files/package.xml:/robot/ros_ws/src/robot_controller/package.xml
     environment:
       - LANG=en_US.utf8\
-    restart: no
+    restart: 'no'
 
