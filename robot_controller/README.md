@@ -5,11 +5,20 @@ To run the code:
 
 To run the docker image run the following in the robot_controller directory:
 ``` shell
-$ docker build -t robot_controller .
-$ docker run -it --net=host robot_controller
+$ ./run-docker.sh
 ```
-To run the script in the image:
+Then build the ros package:
 ``` shell
-$ source /robot/ros_ws/install/setup.bash
+$ ./ros-build.sh interface
+$ ./ros-build.sh controller
+```
+Then to run the corelink node:
+``` shell
+$ . ros_ws/install/setup.bash
 $ ros2 run robot_controller robot-controller
+```
+To run the motor node:
+``` shell
+$ . ros_ws/install/setup.bash
+$ ros2 run robot_controller motor-node
 ```
