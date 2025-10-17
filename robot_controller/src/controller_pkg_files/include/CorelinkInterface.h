@@ -28,6 +28,9 @@ public:
 
 
     void createReceiver();
+    void createSender();
+    void sendData(corelink::rvref<std::vector<uint8_t>> data,
+                   corelink::rvref<corelink::utils::json> headers);
     void addOnUpdateHandler();
 
 private:
