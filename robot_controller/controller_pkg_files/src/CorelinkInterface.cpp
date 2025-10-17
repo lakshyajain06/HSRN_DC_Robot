@@ -59,6 +59,7 @@ void CorelinkInterface::createControlChannel()
                         std::cout << "Authentication seems okay...\n";
                         addOnUpdateHandler();
                         createReceiver();
+                        createSender();
                     }
     );
 }
@@ -173,6 +174,65 @@ void CorelinkInterface::createReceiver()
             }
     );
 }
+
+    void CorelinkInterface::createSender()
+    {
+
+        auto create_sender_request = std::make_shared<
+                corelink::client::request_response::requests::modify_sender_stream_request>(
+                corelink::core::network::constants::protocols::udp
+        );
+
+        // make sure we are alerted if and when someone starts listening to the data we are pushing
+        create_sender_request->alert = true;
+        // make sure that if we send some packet, we can get it back
+        create_sender_request->echo = true;
+        // define your workspace. please speak to your dev team first if a workspace has been provisioned for them
+        create_sender_request->workspace = workspace;
+        // this topic can be anything.
+        create_sender_request->stream_type = "['" + streamType + "']\n";
+
+        // this is a callback that will be called if there is an error while sending data
+        create_sender_request->on_error = [](
+                corelink::core::network::channel_id_type channel_id,
+                corelink::in<std::string> err)
+        {
+            std::cerr << "Error while sending data on the data channel ID: " << channel_id << " Error: " << err << "\n";
+        };
+
+        // the socket is created and open. you want to capture your sender channel ID in this callback
+        create_sender_request->
+                on_init = [&](corelink::core::network::channel_id_type controlChannelId)
+        {
+            std::cout << "Network channel for sender data channel ID " << controlChannelId << " is set up.\n";
+        };
+
+        // now that we have established how we want to handle our sender creation, we just pass this along to the request
+        // function to set up and remember
+        client.request(
+                controlChannelId,
+                corelink::client::corelink_functions::create_sender,
+                create_sender_request,
+                [](corelink::core::network::channel_id_type controlChannelId,
+                   corelink::in<std::string> msg,
+                   corelink::in<std::shared_ptr<corelink::client::request_response::responses::corelink_server_response_base>> response)
+                {
+                    std::cout << "Create sender request completed! \n";
+                    return;
+                }
+        );
+    }
+
+void CorelinkInterface::sendData(corelink::rvref<std::vector<uint8_t>> data,
+                corelink::rvref<corelink::utils::json> headers)
+{
+    client.send_data(
+            controlChannelId,
+            std::forward<std::vector<uint8_t>>(data),
+            std::forward<corelink::utils::json>(headers)
+    );
+}
+
 void CorelinkInterface::addOnUpdateHandler()
 {
     client.request(
