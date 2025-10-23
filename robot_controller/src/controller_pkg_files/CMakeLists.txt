@@ -22,7 +22,7 @@ find_package(robot_controller_interfaces REQUIRED)
 set(APP robot-controller)
 
 
-include_directories(include/robot_controller /usr/include/LibSerial)
+include_directories(include /usr/include/LibSerial)
 
 add_executable(robot-controller src/RobotControllerMain.cpp src/CorelinkInterface.cpp src/RosInterface.cpp)
 

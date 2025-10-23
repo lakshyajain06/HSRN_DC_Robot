@@ -1,7 +1,5 @@
 #!/bin/bash
 
-cd /robot/ros_ws
-
 rosdep install -i --from-path src --rosdistro humble -y
 
 if [[ "$1" = "all" ]]
