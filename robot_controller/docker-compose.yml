@@ -9,11 +9,11 @@ services:
       dockerfile: Dockerfile
     volumes:
       - /dev/ttyS0:/dev/ttyS0
-      - ./interface_pkg_files:/robot/ros_ws/src/robot_controller_interfaces/
-      - ./controller_pkg_files/src:/robot/ros_ws/src/robot_controller/src
-      - ./controller_pkg_files/include:/robot/ros_ws/src/robot_controller/include/robot_controller
-      - ./controller_pkg_files/CMakeLists.txt:/robot/ros_ws/src/robot_controller/CMakeLists.txt
-      - ./controller_pkg_files/package.xml:/robot/ros_ws/src/robot_controller/package.xml
+      - ./src/interface_pkg_files:/robot/ros_ws/src/robot_controller_interfaces/
+      - ./src/controller_pkg_files/src:/robot/ros_ws/src/robot_controller/src
+      - ./src/controller_pkg_files/include:/robot/ros_ws/src/robot_controller/include/robot_controller
+      - ./src/controller_pkg_files/CMakeLists.txt:/robot/ros_ws/src/robot_controller/CMakeLists.txt
+      - ./src/controller_pkg_files/package.xml:/robot/ros_ws/src/robot_controller/package.xml
     environment:
       - LANG=en_US.utf8\
     restart: no
