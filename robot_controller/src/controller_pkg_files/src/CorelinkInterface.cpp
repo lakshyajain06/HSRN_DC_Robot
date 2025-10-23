@@ -2,7 +2,8 @@
 
 
 // constructor for the CorelinkInterface class
-CorelinkInterface::CorelinkInterface(std::shared_ptr<RosInterface> controller) : rosController(controller) {}
+CorelinkInterface::CorelinkInterface(std::shared_ptr<RosInterface> controller) 
+    : rosController(controller), heartbeatRunning(false), heartbeatCounter(0) {}
 
 
 void CorelinkInterface::onChannelInit(corelink::core::network::channel_id_type channelId) 
@@ -65,6 +66,7 @@ void CorelinkInterface::createControlChannel()
 }
 
 void CorelinkInterface::disconnectControlChannel() {
+    stopHeartbeat();
     client.request(controlChannelId,
                     corelink::client::corelink_functions::disconnect,
                     std::make_shared<corelink::client::request_response::requests::disconnect_streams_request>(),
@@ -202,9 +204,12 @@ void CorelinkInterface::createReceiver()
 
         // the socket is created and open. you want to capture your sender channel ID in this callback
         create_sender_request->
-                on_init = [&](corelink::core::network::channel_id_type controlChannelId)
+                on_init = [this](corelink::core::network::channel_id_type dataChannelId)
         {
-            std::cout << "Network channel for sender data channel ID " << controlChannelId << " is set up.\n";
+            senderChannelId = dataChannelId;
+            std::cout << "Network channel for sender data channel ID " << senderChannelId << " is set up.\n";
+            // Start heartbeat only after sender is fully initialized
+            startHeartbeat();
         };
 
         // now that we have established how we want to handle our sender creation, we just pass this along to the request
@@ -227,7 +232,7 @@ void CorelinkInterface::sendData(corelink::rvref<std::vector<uint8_t>> data,
                 corelink::rvref<corelink::utils::json> headers)
 {
     client.send_data(
-            controlChannelId,
+            senderChannelId,
             std::forward<std::vector<uint8_t>>(data),
             std::forward<corelink::utils::json>(headers)
     );
@@ -277,4 +282,63 @@ void CorelinkInterface::addOnUpdateHandler()
             }
         }
     );
+}
+
+void CorelinkInterface::startHeartbeat()
+{
+    if (heartbeatRunning.load()) {
+        std::cout << "Heartbeat already running\n";
+        return;
+    }
+    
+    heartbeatRunning.store(true);
+    heartbeatCounter = 0;
+    
+    heartbeatThread = std::thread([this]() {
+        std::cout << "Heartbeat thread started - will send data every 3 seconds\n";
+        
+        while (heartbeatRunning.load()) {
+            sendHeartbeat();
+            std::this_thread::sleep_for(std::chrono::seconds(3));
+        }
+        
+        std::cout << "Heartbeat thread stopped\n";
+    });
+}
+
+void CorelinkInterface::stopHeartbeat()
+{
+    if (!heartbeatRunning.load()) {
+        return;
+    }
+    
+    heartbeatRunning.store(false);
+    
+    if (heartbeatThread.joinable()) {
+        heartbeatThread.join();
+    }
+    
+    std::cout << "Heartbeat stopped after " << heartbeatCounter << " beats\n";
+}
+
+void CorelinkInterface::sendHeartbeat()
+{
+    heartbeatCounter++;
+    
+    corelink::utils::json heartbeatJson;
+    heartbeatJson.append("type", std::string("heartbeat"));
+    heartbeatJson.append("counter", heartbeatCounter);
+    heartbeatJson.append("timestamp", std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count());
+    
+    std::string jsonStr = heartbeatJson.to_string();
+    std::vector<uint8_t> data(jsonStr.begin(), jsonStr.end());
+    
+    corelink::utils::json headers;
+    headers.append("content-type", std::string("application/json"));
+    headers.append("heartbeat", std::string("true"));
+    
+    std::cout << "Sending heartbeat #" << heartbeatCounter << ": " << jsonStr << "\n";
+    
+    sendData(std::move(data), std::move(headers));
 }
