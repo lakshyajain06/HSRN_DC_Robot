@@ -1,5 +1,6 @@
 #include "CorelinkInterface.h"
 #include "RosInterface.h"
+#include "InverseKinematicsNode.py"
 
 int main(int argc, char * argv[])
 {

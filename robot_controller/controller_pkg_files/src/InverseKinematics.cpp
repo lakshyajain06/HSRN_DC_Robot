@@ -1,40 +1,25 @@
-#include "rclcpp/rclcpp.hpp"
-#include "geometry_msgs/msg/twist.h"
-#include "robot_controller_interfaces/msg/servo_poses.hpp"
-#include <chrono>
-#include <memory>
-#include <functional>
+#include "InverseKinematics.h"
 
-using namespace std::chrono_literals;
 
-class InverseKinematics : public rclcpp::Node
+InverseKinematics() : Node("InverseKinematics"), count_(0)
 {
-public:
-    InverseKinematics()
-    : Node("InverseKinematics"), count_(0)
-    {
-        publisher_ = this->create_publisher<robot_controller_interfaces::msg::ServoPoses>("/motor_data", 10);
-        timer_ = this->create_wall_timer(
-            500ms, std::bind(&InverseKinematics::timer_callback, this));
-        subscription_ = this->create_subscription<robot_controller_interfaces::msg::ServoPoses>(
+   publisher_ = this->create_publisher<robot_controller_interfaces::msg::ServoPoses>("/motor_data", 10);
+   subscription_ = this->create_subscription<robot_controller_interfaces::msg::ServoPoses>(
       "/arm_pos", 10, std::bind(&InverseKinematics::topic_callback, this, _1));
-    }
-private:
-    void timer_callback()
-    {
-        auto message = robot_controller_interfaces::msg::ServoPoses();
-        //do calculations
-        publisher_->publish(message);
-    }
-    rclcpp::TimerBase::SharedPtr timer_;
-    rclcpp::Publisher<robot_controller_interfaces::msg::ServoPoses>::SharedPtr publisher_;
-    size_t count;
-    void topic_callback(const robot_controller_interfaces::msg::ServoPoses::SharedPtr & msg) const
-    {
-        //receive arm position
-    }
-    rclcpp::Subscription<robot_controller_interfaces::msg::ServoPoses>::SharedPtr subscription_;
-};
+}
+
+void InverseKinematics::publishMotorData()
+{
+    auto message = robot_controller_interfaces::msg::ServoPoses();
+    //do calculations
+    publisher_->publish(message);
+}
+
+void topic_callback(const robot_controller_interfaces::msg::ServoPoses::SharedPtr & msg) const
+{
+    //print message
+    std::cout << msg->header.frame_id << std::endl;
+}
 
 int main(int argc, char **argv[])
 {
