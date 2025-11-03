@@ -1,0 +1,6 @@
+source;share/iknode/hook/pythonpath.ps1
+source;share/iknode/hook/pythonpath.dsv
+source;share/iknode/hook/pythonpath.sh
+source;share/iknode/hook/ament_prefix_path.ps1
+source;share/iknode/hook/ament_prefix_path.dsv
+source;share/iknode/hook/ament_prefix_path.sh
