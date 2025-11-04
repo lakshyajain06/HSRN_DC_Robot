@@ -4,8 +4,8 @@ rosdep install -i --from-path src --rosdistro humble -y
 
 if [[ "$1" = "all" ]]
 then
-    colcon build --packages-select robot_controller
     colcon build --packages-select robot_controller_interfaces
+    colcon build --packages-select robot_controller
 elif [[ "$1" = "controller" ]]
 then
     colcon build --packages-select robot_controller

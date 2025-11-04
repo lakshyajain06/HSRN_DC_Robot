@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y locales && rm -rf /var/lib/apt/lists/* 
 ENV LANG=en_US.utf8
 
 RUN apt-get update && \
-    apt-get install -y python3-pip git openssl libssl-dev build-essential libserial-dev && \
+    apt-get install -y python3-pip git openssl libssl-dev build-essential libserial-dev tmux && \
     rm -rf /var/lib/apt/lists/* && \
     git clone https://dev.hsrn.nyu.edu/corelink/corelink-client.git /robot/corelink-client && \
     git clone https://dev.hsrn.nyu.edu/corelink/external-dependencies.git /robot/external-dependencies && \

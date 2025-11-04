@@ -19,25 +19,23 @@ find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(robot_controller_interfaces REQUIRED)
 
-set(APP robot-controller)
-
 
 include_directories(include /usr/include/LibSerial)
 
-add_executable(robot-controller src/RobotControllerMain.cpp src/CorelinkInterface.cpp src/RosInterface.cpp)
+add_executable(corelink-controller src/RobotControllerMain.cpp src/CorelinkInterface.cpp src/RosInterface.cpp)
 
-add_executable(motor-node src/Motor.cpp src/MotorController.cpp src/SerialMotorCommunicator.cpp)
+add_executable(motor-controller src/Motor.cpp src/MotorController.cpp src/SerialMotorCommunicator.cpp)
 
 if (EXISTS "${PROJECT_SOURCE_DIR}/.env")
     include("${PROJECT_SOURCE_DIR}/.env")
-    target_compile_definitions(robot-controller PRIVATE HOST_IP="${HOST_IP}")
+    target_compile_definitions(corelink-controller PRIVATE HOST_IP="${HOST_IP}")
 endif ()
 
 
-ament_target_dependencies(robot-controller rclcpp geometry_msgs robot_controller_interfaces)
-ament_target_dependencies(motor-node rclcpp robot_controller_interfaces)
+ament_target_dependencies(corelink-controller rclcpp geometry_msgs robot_controller_interfaces)
+ament_target_dependencies(motor-controller rclcpp robot_controller_interfaces)
 
-target_compile_definitions(robot-controller PUBLIC
+target_compile_definitions(corelink-controller PUBLIC
         CORELINK_USE_TCP
         CORELINK_USE_UDP
         CORELINK_USE_CONCURRENT_COUNTER
@@ -46,7 +44,7 @@ target_compile_definitions(robot-controller PUBLIC
 )
 
 # Add the include paths that are needed
-target_include_directories(robot-controller
+target_include_directories(corelink-controller
         PUBLIC "${PROJECT_SOURCE_DIR}"
         PUBLIC "${CORELINK_CPP_INC_PATH}"
         PUBLIC "${CORELINK_ASIO_CPP_PATH}"
@@ -56,7 +54,7 @@ target_include_directories(robot-controller
 )
 
 # Add the paths for libraries to be linked
-target_link_directories(robot-controller
+target_link_directories(corelink-controller
         PUBLIC "${CORELINK_CPP_LIB_PATH}"
         PUBLIC "${CORELINK_LWS_LIB_PATH}"
         PUBLIC "${CORELINK_OPENSSL_LIB_PATH}"
@@ -64,25 +62,24 @@ target_link_directories(robot-controller
 )
 
 # Link libraries for the robot-controller executable
-target_link_libraries(robot-controller
+target_link_libraries(corelink-controller
     libcorelinkclient.so 
     libwebsockets.so 
     libssl.so 
     libcrypto.so
 )
 
-set_target_properties(robot-controller PROPERTIES
+set_target_properties(corelink-controller PROPERTIES
     BUILD_WITH_INSTALL_RPATH ON
     INSTALL_RPATH "${CORELINK_CPP_LIB_PATH}"
 )
 
 # Link libraries for the motor-node executable
-target_link_libraries(motor-node serial)
-
+target_link_libraries(motor-controller serial)
 
 install(TARGETS
-  motor-node
-  robot-controller
+  motor-controller
+  corelink-controller
   DESTINATION lib/${PROJECT_NAME})
 
 ament_package()
