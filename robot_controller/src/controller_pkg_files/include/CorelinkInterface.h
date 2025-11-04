@@ -10,6 +10,8 @@
 #include <thread>
 #include <chrono>
 #include <atomic>
+#include <string>
+#include <opencv2/opencv.hpp>
 
 
 template<typename t> using in = corelink::in<t>;
@@ -40,6 +42,11 @@ public:
     void stopHeartbeat();
     void sendHeartbeat();
 
+    void createVideoSender();
+    void startVideoStreaming(const std::string& streamUrl = "tcp://host.docker.internal:8080");
+    void stopVideoStreaming();
+    void sendVideoFrame(const cv::Mat& frame);
+
 private:
 
     corelink::client::corelink_classic_client client;
@@ -63,7 +70,13 @@ private:
     std::thread heartbeatThread;
     std::atomic<bool> heartbeatRunning;
     int heartbeatCounter;
-
+    
+    // Video Streaming 
+    corelink::core::network::channel_id_type videoSenderChannelId;
+    std::string videoStreamType = "browser-video";  
+    std::thread videoStreamThread;
+    std::atomic<bool> videoStreamRunning;
+    cv::VideoCapture videoCap;
 };
 
 
