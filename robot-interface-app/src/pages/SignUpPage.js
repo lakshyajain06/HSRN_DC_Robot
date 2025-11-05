@@ -95,21 +95,29 @@ export default function SignUpPage({ handlePageChange }) {
 
   return (
     <ThemeProvider theme={defaultTheme}>
-      <Container component="main" maxWidth="xs">
+      <Container component="main" maxWidth="xs"
+      sx={{
+        bgcolor: '#fafafa',      // light background (optional)
+        p: 4,                    // padding around the form
+        borderRadius: 3,         // rounded corners
+        boxShadow: 3,            // subtle shadow
+        mt: 8                    // margin top
+      }}
+      >
         <CssBaseline />
         <Box
           sx={{
-            marginTop: 8,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
+            p:2,
           }}
         >
           <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
             <LockOutlinedIcon />
           </Avatar>
           <Typography component="h1" variant="h5">
-            Sign up
+            Sign Up for Data Center Robot
           </Typography>
           <Box component="form" noValidate onSubmit={handleSubmit} sx={{ mt: 3 }}>
             <Grid container spacing={2}>
@@ -177,7 +185,7 @@ export default function SignUpPage({ handlePageChange }) {
             </Button>
             <Grid container>
               <Grid item>
-                <Link href="#" onClick={() => handlePageChange('signin')} variant="body2">
+                <Link href="/" variant="body2"> 
                   Already have an account? Sign in
                 </Link>
               </Grid>
