@@ -53,20 +53,57 @@ export default function SignInPage({ connection, updateConnection }) {
       ControlIP : data.get('host'),
       ControlPort : 20012,
     }
+    // Debug: Log what we're sending
+    console.log("Attempting login with:", {
+      username: credentials.username,
+      host: configs.ControlIP,
+      port: configs.ControlPort
+    });
+
     try {
+      // Enable debug mode to see corelink internal logs
+      if (corelink.setDebug) {
+        corelink.setDebug(true);
+      }
+      
+      // Reset corelink state before login to prevent session conflicts
+      if (corelink.reset) {
+        await corelink.reset();
+        console.log("Corelink reset before login");
+      }
+      
       await corelink.connect(credentials, configs);
       let updatedUser = {'user' : data.get('username')}
       updateConnection(updatedUser)
       navigate("/landing");
 
     } catch (error) {
-      console.log("ERROR caught:", error)
-      if (error.currentTarget instanceof WebSocket) {
-        setError('Error logging in: Invalid host.')
+      // Comprehensive error logging
+      console.log("=== LOGIN ERROR DEBUG ===");
+      console.log("Full error object:", error);
+      console.log("Error message:", error.message);
+      console.log("Error name:", error.name);
+      console.log("Error stack:", error.stack);
+      console.log("========================");
+      
+      // Parse and show meaningful error messages
+      let errorMsg = 'Error logging in: ';
+      
+      if (error.message === 'Problem loggin in') {
+        errorMsg += 'Authentication failed. Please check your username and password.';
+      } else if (error.message) {
+        // Extract actual error if it contains status code
+        const match = error.message.match(/^(.+?)\s*\((\d+)\)$/);
+        if (match) {
+          errorMsg += match[1]; // Show just the message part
+        } else {
+          errorMsg += error.message;
+        }
+      } else {
+        errorMsg += 'Unknown error occurred';
       }
-      else {
-        setError('Error logging in: Please check your credentials.');
-      }
+      
+      setError(errorMsg);
       setOpen(true);
     }
     return;
@@ -95,24 +132,29 @@ export default function SignInPage({ connection, updateConnection }) {
 
   return (
     <ThemeProvider theme={defaultTheme}>
-      <Container component="main" maxWidth="xs">
+      <Container component="main" maxWidth="xs"
+      sx={{
+        bgcolor: '#fafafa',      // light background (optional)
+        p: 4,                    // padding around the form
+        borderRadius: 3,         // rounded corners
+        boxShadow: 3,            // subtle shadow
+        mt: 8                    // margin top
+      }}
+      >
         <CssBaseline />
         <Box
           sx={{
-            marginTop: 8,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
+            p:2,
           }}
         >
-          <Typography component="h1" variant="h4">
-            Data Center Robot
-          </Typography>
           <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
             <LockOutlinedIcon />
           </Avatar>
           <Typography component="h1" variant="h5">
-            Sign in
+            Sign In to Data Center Robot
           </Typography>
           <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 1 }}>
             <TextField
@@ -154,6 +196,13 @@ export default function SignInPage({ connection, updateConnection }) {
             >
               Sign In
             </Button>
+            <Grid container>
+              <Grid item>
+                <Link href="/signup" variant="body2"> 
+                  Don't have an account? Sign up now
+                </Link>
+              </Grid>
+            </Grid>
             <Snackbar
               anchorOrigin = {{vertical, horizontal}}
               open={open}
