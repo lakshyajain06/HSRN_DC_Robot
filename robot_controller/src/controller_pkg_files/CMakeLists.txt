@@ -22,8 +22,8 @@ find_package(robot_controller_interfaces REQUIRED)
 
 include_directories(include /usr/include/LibSerial)
 
+# add executables to the node
 add_executable(corelink-controller src/RobotControllerMain.cpp src/CorelinkInterface.cpp src/RosInterface.cpp)
-
 add_executable(motor-controller src/Motor.cpp src/MotorController.cpp src/SerialMotorCommunicator.cpp)
 
 if (EXISTS "${PROJECT_SOURCE_DIR}/.env")
@@ -32,7 +32,7 @@ if (EXISTS "${PROJECT_SOURCE_DIR}/.env")
 endif ()
 
 
-ament_target_dependencies(corelink-controller rclcpp geometry_msgs robot_controller_interfaces)
+ament_target_dependencies(corelink-controller rclcpp geometry_msgs robot_controller_interfaces image_tools)
 ament_target_dependencies(motor-controller rclcpp robot_controller_interfaces)
 
 target_compile_definitions(corelink-controller PUBLIC

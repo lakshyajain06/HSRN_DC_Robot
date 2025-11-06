@@ -10,7 +10,7 @@ export LANG=en_US.utf8
 
 apt-get update && \
 apt-get upgrade && \
-apt-get install -y python3-pip git openssl libssl-dev build-essential libserial-dev tmux && \
+apt-get install -y python3-pip git openssl libssl-dev build-essential libserial-dev tmux ros-humble-image-tools && \
 [ ! -d /robot/corelink-client ] && git clone https://dev.hsrn.nyu.edu/corelink/corelink-client.git /robot/corelink-client && \
 [ ! -d /robot/external-dependencies ] && git clone https://dev.hsrn.nyu.edu/corelink/external-dependencies.git /robot/external-dependencies && \
 git clone --single-branch --branch v4.3-stable https://github.com/warmcat/libwebsockets.git /robot/external-dependencies/cpp/libwebsockets && \
