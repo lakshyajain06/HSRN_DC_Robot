@@ -16,35 +16,49 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rclcpp_components REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(robot_controller_interfaces REQUIRED)
 
 
 include_directories(include /usr/include/LibSerial)
 
-# add executables to the node
-add_executable(corelink-controller src/RobotControllerMain.cpp src/CorelinkInterface.cpp src/RosInterface.cpp)
-add_executable(motor-controller src/Motor.cpp src/MotorController.cpp src/SerialMotorCommunicator.cpp)
+# add executables to the ROS component
+add_library(corelink_controller SHARED
+    src/CorelinkInterface.cpp
+    src/RosInterface.cpp
+)
+
+add_library(motor_controller SHARED
+    src/Motor.cpp
+    src/MotorController.cpp
+    src/SerialMotorCommunicator.cpp
+)
+
 
 if (EXISTS "${PROJECT_SOURCE_DIR}/.env")
     include("${PROJECT_SOURCE_DIR}/.env")
-    target_compile_definitions(corelink-controller PRIVATE HOST_IP="${HOST_IP}")
+    target_compile_definitions(corelink_controller PRIVATE HOST_IP="${HOST_IP}")
 endif ()
 
 
-ament_target_dependencies(corelink-controller rclcpp geometry_msgs robot_controller_interfaces image_tools)
-ament_target_dependencies(motor-controller rclcpp robot_controller_interfaces)
+ament_target_dependencies(corelink_controller rclcpp rclcpp_components geometry_msgs robot_controller_interfaces)
+ament_target_dependencies(motor_controller rclcpp rclcpp_components robot_controller_interfaces)
 
-target_compile_definitions(corelink-controller PUBLIC
-        CORELINK_USE_TCP
-        CORELINK_USE_UDP
-        CORELINK_USE_CONCURRENT_COUNTER
-        CORELINK_USE_CONCURRENT_QUEUE
-        CORELINK_ENABLE_STRING_UTIL_FUNCTIONS
+rclcpp_components_register_nodes(corelink_controller "RosInterface")
+rclcpp_components_register_nodes(motor_controller "MotorController")
+
+
+target_compile_definitions(corelink_controller PUBLIC
+    CORELINK_USE_TCP
+    CORELINK_USE_UDP
+    CORELINK_USE_CONCURRENT_COUNTER
+    CORELINK_USE_CONCURRENT_QUEUE
+    CORELINK_ENABLE_STRING_UTIL_FUNCTIONS
 )
 
 # Add the include paths that are needed
-target_include_directories(corelink-controller
+target_include_directories(corelink_controller
         PUBLIC "${PROJECT_SOURCE_DIR}"
         PUBLIC "${CORELINK_CPP_INC_PATH}"
         PUBLIC "${CORELINK_ASIO_CPP_PATH}"
@@ -54,32 +68,35 @@ target_include_directories(corelink-controller
 )
 
 # Add the paths for libraries to be linked
-target_link_directories(corelink-controller
+target_link_directories(corelink_controller
         PUBLIC "${CORELINK_CPP_LIB_PATH}"
         PUBLIC "${CORELINK_LWS_LIB_PATH}"
         PUBLIC "${CORELINK_OPENSSL_LIB_PATH}"
         PUBLIC "${CORELINK_OPENSSL_BIN_PATH}"
 )
 
-# Link libraries for the robot-controller executable
-target_link_libraries(corelink-controller
-    libcorelinkclient.so 
-    libwebsockets.so 
-    libssl.so 
+# Link libraries for the robot_controller executable
+target_link_libraries(corelink_controller
+    libcorelinkclient.so
+    libwebsockets.so
+    libssl.so
     libcrypto.so
 )
 
-set_target_properties(corelink-controller PROPERTIES
+set_target_properties(corelink_controller PROPERTIES
     BUILD_WITH_INSTALL_RPATH ON
     INSTALL_RPATH "${CORELINK_CPP_LIB_PATH}"
 )
 
-# Link libraries for the motor-node executable
-target_link_libraries(motor-controller serial)
+# Link libraries for the motor_node executable
+target_link_libraries(motor_controller serial)
 
 install(TARGETS
-  motor-controller
-  corelink-controller
-  DESTINATION lib/${PROJECT_NAME})
+  motor_controller
+  corelink_controller
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
+)
 
 ament_package()

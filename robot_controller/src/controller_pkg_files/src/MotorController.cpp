@@ -4,10 +4,12 @@
 
 #include "rclcpp/rclcpp.hpp"
 #include "robot_controller_interfaces/msg/servo_poses.hpp"
+#include "rclcpp_components/register_node_macro.hpp"
+
 
 #include "Motor.h"
 
-class motor_controller : public rclcpp::Node
+class MotorController : public rclcpp::Node
 {
 
 const double startPos[5] = {140, 270, 135, 108, 270};
@@ -15,7 +17,8 @@ const double upperPos[5] = {220, 270, 270, 255, 270};
 const double lowerPos[5] = {30, 0, 0, 15, 164};
 
 public:
-    motor_controller()
+
+    MotorController()
         : Node("motor_controller"), serialMotorCommunicator("/dev/ttyS0", 9600)
     {
         for (int i = 1; i < (numOfMotors + 1); ++i)
@@ -24,7 +27,19 @@ public:
             motors[i-1].move_to_pos_time(startPos[i-1], 1000);
         }
         subscription_ = this->create_subscription<robot_controller_interfaces::msg::ServoPoses>(
-            "motor_data", 10, std::bind(&motor_controller::topic_callback, this, std::placeholders::_1));
+            "motor_data", 10, std::bind(&MotorController::topic_callback, this, std::placeholders::_1));
+    }
+
+    MotorController(const rclcpp::NodeOptions & options)
+        : Node("motor_controller", options), serialMotorCommunicator("/dev/ttyS0", 9600)
+    {
+        for (int i = 1; i < (numOfMotors + 1); ++i)
+        {
+            motors.emplace_back(i, serialMotorCommunicator, upperPos[i-1], lowerPos[i-1], startPos[i-1]);
+            motors[i-1].move_to_pos_time(startPos[i-1], 1000);
+        }
+        subscription_ = this->create_subscription<robot_controller_interfaces::msg::ServoPoses>(
+            "motor_data", 10, std::bind(&MotorController::topic_callback, this, std::placeholders::_1));
     }
 
 private:
@@ -60,10 +75,5 @@ private:
 
 };
 
-int main(int argc, char *argv[])
-{
-    rclcpp::init(argc, argv);
-    rclcpp::spin(std::make_shared<motor_controller>());
-    rclcpp::shutdown();
-    return 0;
-}
+
+RCLCPP_COMPONENTS_REGISTER_NODE(MotorController)

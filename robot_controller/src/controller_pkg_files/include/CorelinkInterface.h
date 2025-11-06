@@ -6,18 +6,20 @@
 #endif
 
 #include "corelink_all.hpp"
-#include "RosInterface.h"
+
 
 
 template<typename t> using in = corelink::in<t>;
 template<typename t> using out = corelink::out<t>;
+
+class RosInterface;
 
 class CorelinkInterface 
 {
 
 public:
 
-    CorelinkInterface(std::shared_ptr<RosInterface> rosController);
+    void setRosInterfacePointer(RosInterface* ptr);
 
     void onChannelInit(corelink::core::network::channel_id_type channelId);
     void onChannelUninit(corelink::core::network::channel_id_type channelId);
@@ -46,7 +48,7 @@ private:
     // std::string endpoint = "corelink.hpc.nyu.edu";
     std::string endpoint = HOST_IP;
 
-    std::shared_ptr<RosInterface> rosController;
+    RosInterface* rosController = nullptr;
 
 };
 

@@ -1,9 +1,12 @@
 #include "CorelinkInterface.h"
+#include "RosInterface.h"
+#include "rclcpp_components/register_node_macro.hpp"
 
 
-// constructor for the CorelinkInterface class
-CorelinkInterface::CorelinkInterface(std::shared_ptr<RosInterface> controller) : rosController(controller) {}
-
+void CorelinkInterface::setRosInterfacePointer(RosInterface* ptr)
+{
+    rosController = ptr;
+}
 
 void CorelinkInterface::onChannelInit(corelink::core::network::channel_id_type channelId) 
 {
