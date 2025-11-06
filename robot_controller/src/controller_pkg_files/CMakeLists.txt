@@ -47,7 +47,7 @@ target_compile_definitions(robot-controller PUBLIC
 
 # Add the include paths that are needed
 target_include_directories(robot-controller
-        PUBLIC "${PROJECT_SOURCE_DIR}"
+        PUBLIC "../../.."
         PUBLIC "${CORELINK_CPP_INC_PATH}"
         PUBLIC "${CORELINK_ASIO_CPP_PATH}"
         PUBLIC "${CORELINK_RAPID_JSON_CPP_PATH}"

@@ -242,3 +242,6 @@ artifacts
 .obsidian/
 
 OFL.txt
+
+robot_controller/install
+robot_controller/log
