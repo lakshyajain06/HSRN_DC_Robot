@@ -45,8 +45,8 @@ endif ()
 ament_target_dependencies(corelink_controller rclcpp rclcpp_components geometry_msgs robot_controller_interfaces)
 ament_target_dependencies(motor_controller rclcpp rclcpp_components robot_controller_interfaces)
 
-rclcpp_components_register_nodes(corelink_controller "RosInterface")
-rclcpp_components_register_nodes(motor_controller "MotorController")
+rclcpp_components_register_nodes(corelink_controller PLUGIN "RosInterface" EXECUTABLE corelink-controller)
+rclcpp_components_register_nodes(motor_controller PLUGIN "MotorController" EXECUTABLE motor-controller)
 
 
 target_compile_definitions(corelink_controller PUBLIC
