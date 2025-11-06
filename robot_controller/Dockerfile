@@ -6,11 +6,11 @@ RUN apt-get update && apt-get install -y locales && rm -rf /var/lib/apt/lists/* 
 ENV LANG=en_US.utf8
 
 RUN apt-get update && \
-    apt-get install -y python3-pip git openssl libssl-dev build-essential libserial-dev && \
+    apt-get install -y python3-pip git openssl libssl-dev build-essential libserial-dev tmux && \
     rm -rf /var/lib/apt/lists/* && \
     git clone https://dev.hsrn.nyu.edu/corelink/corelink-client.git /robot/corelink-client && \
     git clone https://dev.hsrn.nyu.edu/corelink/external-dependencies.git /robot/external-dependencies && \
-    git clone https://github.com/warmcat/libwebsockets.git /robot/external-dependencies/cpp/libwebsockets && \
+    git clone --single-branch --branch v4.3-stable https://github.com/warmcat/libwebsockets.git /robot/external-dependencies/cpp/libwebsockets && \
     apt-get upgrade && \
     apt-get update
 
@@ -52,36 +52,4 @@ RUN cd /robot/corelink-client/cpp && \
     make
 
 # setup package for all interfaces (.msg files and .srv files)
-RUN mkdir -p /robot/ros_ws/src && \
-    cd /robot/ros_ws/src && \
-    bash -c "source /opt/ros/humble/setup.bash && ros2 pkg create --build-type ament_cmake --license Apache-2.0 robot_controller_interfaces"
-
-# COPY interface_pkg_files /robot/ros_ws/src/robot_controller_interfaces/
-
-
-WORKDIR /robot/ros_ws
-# RUN bash -c "source /opt/ros/humble/setup.bash && \
-#     rosdep install -i --from-path src --rosdistro humble -y && \
-#     colcon build --packages-select robot_controller_interfaces"
-
-
-#setup package for robot controller
-RUN cd /robot/ros_ws/src && \
-    bash -c "source /opt/ros/humble/setup.bash && ros2 pkg create --build-type ament_cmake --license Apache-2.0 robot_controller"
-
-# COPY controller_pkg_files/src /robot/ros_ws/src/robot_controller/src
-# COPY controller_pkg_files/include /robot/ros_ws/src/robot_controller/include/robot_controller
-
-# COPY controller_pkg_files/CMakeLists.txt /robot/ros_ws/src/robot_controller/CMakeLists.txt
-# COPY controller_pkg_files/package.xml /robot/ros_ws/src/robot_controller/package.xml
-
-# COPY .env /robot/ros_ws/src/robot_controller/.env
-
-COPY ros-build.sh /robot/ros-build.sh
-RUN chmod +x /robot/ros-build.sh
-
-WORKDIR /robot
-# RUN bash -c "source /opt/ros/humble/setup.bash && \
-# rosdep install -i --from-path src --rosdistro humble -y && \
-# colcon build --packages-select robot_controller"
-
+RUN mkdir -p /robot/robot_controller
