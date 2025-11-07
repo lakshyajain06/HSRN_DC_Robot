@@ -99,45 +99,10 @@ RUN cd /robot/corelink-client/cpp && \
     cmake .. && \
     make
 
-# setup package for all interfaces (.msg files and .srv files)
-<<<<<<< HEAD
-RUN mkdir -p /robot/robot_controller
-=======
-RUN mkdir -p /robot/ros_ws/src && \
-    cd /robot/ros_ws/src && \
-    bash -c "source /opt/ros/humble/setup.bash && ros2 pkg create --build-type ament_cmake --license Apache-2.0 robot_controller_interfaces"
-
-# COPY interface_pkg_files /robot/ros_ws/src/robot_controller_interfaces/
-
-
-WORKDIR /robot/ros_ws
-# RUN bash -c "source /opt/ros/humble/setup.bash && \
-#     rosdep install -i --from-path src --rosdistro humble -y && \
-#     colcon build --packages-select robot_controller_interfaces"
-
-
-#setup package for robot controller
-RUN cd /robot/ros_ws/src && \
-    bash -c "source /opt/ros/humble/setup.bash && ros2 pkg create --build-type ament_cmake --license Apache-2.0 robot_controller"
-
-# COPY controller_pkg_files/src /robot/ros_ws/src/robot_controller/src
-# COPY controller_pkg_files/include /robot/ros_ws/src/robot_controller/include/robot_controller
-
-# COPY controller_pkg_files/CMakeLists.txt /robot/ros_ws/src/robot_controller/CMakeLists.txt
-# COPY controller_pkg_files/package.xml /robot/ros_ws/src/robot_controller/package.xml
-
-# COPY .env /robot/ros_ws/src/robot_controller/.env
-
-COPY ros-build.sh /robot/ros-build.sh
-RUN chmod +x /robot/ros-build.sh
-
 # Set OpenCV environment variables for easier discovery
 ENV OpenCV_DIR=/usr/lib/x86_64-linux-gnu/cmake/opencv4
 ENV PKG_CONFIG_PATH=/usr/lib/x86_64-linux-gnu/pkgconfig:$PKG_CONFIG_PATH
 ENV LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
 
-WORKDIR /robot
-# RUN bash -c "source /opt/ros/humble/setup.bash && \
-# rosdep install -i --from-path src --rosdistro humble -y && \
-# colcon build --packages-select robot_controller"
->>>>>>> 86e67d4 (config: add opencv dependency to cmake and dockerfile)
+# setup package for all interfaces (.msg files and .srv files)
+RUN mkdir -p /robot/robot_controller
