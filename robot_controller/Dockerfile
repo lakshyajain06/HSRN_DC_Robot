@@ -5,14 +5,62 @@ RUN apt-get update && apt-get install -y locales && rm -rf /var/lib/apt/lists/* 
 
 ENV LANG=en_US.utf8
 
+# Install system dependencies and OpenCV in separate layer for better caching
 RUN apt-get update && \
-    apt-get install -y python3-pip git openssl libssl-dev build-essential libserial-dev tmux && \
-    rm -rf /var/lib/apt/lists/* && \
-    git clone https://dev.hsrn.nyu.edu/corelink/corelink-client.git /robot/corelink-client && \
+    apt-get install -y \
+        python3-pip \
+        git \
+        openssl \
+        libssl-dev \
+        build-essential \
+        libserial-dev \
+        tmux \
+        pkg-config \
+        cmake \
+        wget \
+        unzip \
+        && rm -rf /var/lib/apt/lists/*
+
+# Install OpenCV and its dependencies
+RUN apt-get update && \
+    apt-get install -y \
+        libopencv-dev \
+        libopencv-contrib-dev \
+        libopencv-core-dev \
+        libopencv-imgproc-dev \
+        libopencv-imgcodecs-dev \
+        libopencv-videoio-dev \
+        libopencv-highgui-dev \
+        libopencv-calib3d-dev \
+        libopencv-features2d-dev \
+        libopencv-objdetect-dev \
+        libopencv-video-dev \
+        libopencv-flann-dev \
+        libopencv-ml-dev \
+        libgtk-3-dev \
+        libavcodec-dev \
+        libavformat-dev \
+        libswscale-dev \
+        libv4l-dev \
+        libxvidcore-dev \
+        libx264-dev \
+        libjpeg-dev \
+        libpng-dev \
+        libtiff-dev \
+        libatlas-base-dev \
+        && rm -rf /var/lib/apt/lists/*
+
+# Verify OpenCV installation
+RUN pkg-config --modversion opencv4 && \
+    pkg-config --cflags opencv4 && \
+    pkg-config --libs opencv4 && \
+    echo "OpenCV installed successfully"
+
+# Clone dependencies
+RUN git clone https://dev.hsrn.nyu.edu/corelink/corelink-client.git /robot/corelink-client && \
     git clone https://dev.hsrn.nyu.edu/corelink/external-dependencies.git /robot/external-dependencies && \
-    git clone --single-branch --branch v4.3-stable https://github.com/warmcat/libwebsockets.git /robot/external-dependencies/cpp/libwebsockets && \
-    apt-get upgrade && \
-    apt-get update
+    git clone --single-branch --branch v4.3-stable https://github.com/warmcat/libwebsockets.git /robot/external-dependencies/cpp/libwebsockets
+
 
 #install and compile newest version of libwebsockets
 RUN mkdir /robot/external-dependencies/cpp/libwebsockets/build && \
@@ -52,4 +100,44 @@ RUN cd /robot/corelink-client/cpp && \
     make
 
 # setup package for all interfaces (.msg files and .srv files)
+<<<<<<< HEAD
 RUN mkdir -p /robot/robot_controller
+=======
+RUN mkdir -p /robot/ros_ws/src && \
+    cd /robot/ros_ws/src && \
+    bash -c "source /opt/ros/humble/setup.bash && ros2 pkg create --build-type ament_cmake --license Apache-2.0 robot_controller_interfaces"
+
+# COPY interface_pkg_files /robot/ros_ws/src/robot_controller_interfaces/
+
+
+WORKDIR /robot/ros_ws
+# RUN bash -c "source /opt/ros/humble/setup.bash && \
+#     rosdep install -i --from-path src --rosdistro humble -y && \
+#     colcon build --packages-select robot_controller_interfaces"
+
+
+#setup package for robot controller
+RUN cd /robot/ros_ws/src && \
+    bash -c "source /opt/ros/humble/setup.bash && ros2 pkg create --build-type ament_cmake --license Apache-2.0 robot_controller"
+
+# COPY controller_pkg_files/src /robot/ros_ws/src/robot_controller/src
+# COPY controller_pkg_files/include /robot/ros_ws/src/robot_controller/include/robot_controller
+
+# COPY controller_pkg_files/CMakeLists.txt /robot/ros_ws/src/robot_controller/CMakeLists.txt
+# COPY controller_pkg_files/package.xml /robot/ros_ws/src/robot_controller/package.xml
+
+# COPY .env /robot/ros_ws/src/robot_controller/.env
+
+COPY ros-build.sh /robot/ros-build.sh
+RUN chmod +x /robot/ros-build.sh
+
+# Set OpenCV environment variables for easier discovery
+ENV OpenCV_DIR=/usr/lib/x86_64-linux-gnu/cmake/opencv4
+ENV PKG_CONFIG_PATH=/usr/lib/x86_64-linux-gnu/pkgconfig:$PKG_CONFIG_PATH
+ENV LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
+
+WORKDIR /robot
+# RUN bash -c "source /opt/ros/humble/setup.bash && \
+# rosdep install -i --from-path src --rosdistro humble -y && \
+# colcon build --packages-select robot_controller"
+>>>>>>> 86e67d4 (config: add opencv dependency to cmake and dockerfile)
