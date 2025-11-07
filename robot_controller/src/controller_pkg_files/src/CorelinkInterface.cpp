@@ -112,6 +112,7 @@ void CorelinkInterface::createReceiver()
                              in<std::vector<uint8_t >>
                              data)
     {
+        
         // std::cout << "Received some data from data channel: " << host_id << " corresponding to Corelink Stream ID: "
         //           << stream_id << '\n';
 
@@ -205,6 +206,7 @@ void CorelinkInterface::createReceiver()
             senderChannelId = dataChannelId;
             std::cout << "Network channel for sender data channel ID " << senderChannelId << " is set up.\n";
             // Start heartbeat only after sender is fully initialized
+            startHeartbeat();
         };
 
         // now that we have established how we want to handle our sender creation, we just pass this along to the request
