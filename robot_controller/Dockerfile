@@ -5,15 +5,61 @@ RUN apt-get update && apt-get install -y locales && rm -rf /var/lib/apt/lists/* 
 
 ENV LANG=en_US.utf8
 
+# Install system dependencies and OpenCV in separate layer for better caching
 RUN apt-get update && \
-    apt-get install -y python3-pip git openssl libssl-dev build-essential libserial-dev && \
-    rm -rf /var/lib/apt/lists/* && \
-    git clone https://dev.hsrn.nyu.edu/corelink/corelink-client.git /robot/corelink-client && \
+    apt-get install -y \
+        python3-pip \
+        git \
+        openssl \
+        libssl-dev \
+        build-essential \
+        libserial-dev \
+        pkg-config \
+        cmake \
+        wget \
+        unzip \
+        && rm -rf /var/lib/apt/lists/*
+
+# Install OpenCV and its dependencies
+RUN apt-get update && \
+    apt-get install -y \
+        libopencv-dev \
+        libopencv-contrib-dev \
+        libopencv-core-dev \
+        libopencv-imgproc-dev \
+        libopencv-imgcodecs-dev \
+        libopencv-videoio-dev \
+        libopencv-highgui-dev \
+        libopencv-calib3d-dev \
+        libopencv-features2d-dev \
+        libopencv-objdetect-dev \
+        libopencv-video-dev \
+        libopencv-flann-dev \
+        libopencv-ml-dev \
+        libgtk-3-dev \
+        libavcodec-dev \
+        libavformat-dev \
+        libswscale-dev \
+        libv4l-dev \
+        libxvidcore-dev \
+        libx264-dev \
+        libjpeg-dev \
+        libpng-dev \
+        libtiff-dev \
+        libatlas-base-dev \
+        && rm -rf /var/lib/apt/lists/*
+
+# Verify OpenCV installation
+RUN pkg-config --modversion opencv4 && \
+    pkg-config --cflags opencv4 && \
+    pkg-config --libs opencv4 && \
+    echo "OpenCV installed successfully"
+
+# Clone dependencies
+RUN git clone https://dev.hsrn.nyu.edu/corelink/corelink-client.git /robot/corelink-client && \
     git clone https://dev.hsrn.nyu.edu/corelink/external-dependencies.git /robot/external-dependencies && \
-# cloning branch of stable 4.3 version 
-    git clone --single-branch --branch v4.3-stable https://github.com/warmcat/libwebsockets.git /robot/external-dependencies/cpp/libwebsockets && \
-    apt-get upgrade && \
-    apt-get update
+    git clone --single-branch --branch v4.3-stable https://github.com/warmcat/libwebsockets.git /robot/external-dependencies/cpp/libwebsockets
+
 
 #install and compile newest version of libwebsockets
 RUN mkdir /robot/external-dependencies/cpp/libwebsockets/build && \
@@ -81,8 +127,12 @@ RUN cd /robot/ros_ws/src && \
 COPY ros-build.sh /robot/ros-build.sh
 RUN chmod +x /robot/ros-build.sh
 
+# Set OpenCV environment variables for easier discovery
+ENV OpenCV_DIR=/usr/lib/x86_64-linux-gnu/cmake/opencv4
+ENV PKG_CONFIG_PATH=/usr/lib/x86_64-linux-gnu/pkgconfig:$PKG_CONFIG_PATH
+ENV LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
+
 WORKDIR /robot
 # RUN bash -c "source /opt/ros/humble/setup.bash && \
 # rosdep install -i --from-path src --rosdistro humble -y && \
 # colcon build --packages-select robot_controller"
-

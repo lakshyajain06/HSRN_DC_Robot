@@ -18,14 +18,14 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(robot_controller_interfaces REQUIRED)
+find_package(OpenCV QUIET)
 
 set(APP robot-controller)
 
-
 include_directories(include/robot_controller /usr/include/LibSerial)
+include_directories( ${OpenCV_INCLUDE_DIRS} )
 
 add_executable(robot-controller src/RobotControllerMain.cpp src/CorelinkInterface.cpp src/RosInterface.cpp)
-
 add_executable(motor-node src/Motor.cpp src/MotorController.cpp src/SerialMotorCommunicator.cpp)
 
 if (EXISTS "${PROJECT_SOURCE_DIR}/.env")
@@ -69,6 +69,7 @@ target_link_libraries(robot-controller
     libwebsockets.so 
     libssl.so 
     libcrypto.so
+    ${OpenCV_LIBS}
 )
 
 set_target_properties(robot-controller PROPERTIES
