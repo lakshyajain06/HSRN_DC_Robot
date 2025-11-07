@@ -95,7 +95,7 @@ const useCorelink = ({
         myReceiverID.current = response.streamID;
         console.log('createReceiver:', response.streamList);
         for (const stream of response.streamList) {
-          console.log(' [INIT] Processing stream:', {
+          console.log('[INIT] Processing stream:', {
             streamID: stream.streamID,
             streamType: stream.type,
             streamTypeType: typeof stream.type,
@@ -106,15 +106,13 @@ const useCorelink = ({
             expectedRobotControlType: robot_control_type,
           });
 
-          // Handle format variations in stream type 
+          // Handle format variations in stream type
           const streamTypeMatches = (receivedType, expectedType) => {
             if (!receivedType) return false;
             const receivedStr = String(receivedType);
             const expectedStr = String(expectedType);
 
             if (receivedStr === expectedStr) return true;
-
-            // Check if expected type is contained in received type (handles "['browser-video']\n" format)
             if (receivedStr.includes(expectedStr)) return true;
 
             const cleanedReceived = receivedStr
