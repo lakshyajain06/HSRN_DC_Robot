@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useNavigate } from 'react-router-dom';
 import corelink from "../corelink.lib"
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
@@ -35,7 +36,8 @@ function Copyright(props) {
 const defaultTheme = createTheme();
 const requiredFields = ['username', 'password', 'email']
 
-export default function SignUpPage({ handlePageChange }) {
+export default function SignUpPage() {
+  const navigate = useNavigate();
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState("");
   const vertical = 'top';
@@ -63,7 +65,7 @@ export default function SignUpPage({ handlePageChange }) {
 
     try {
       await corelink.addUser(options);
-      handlePageChange('signin');
+      navigate('/');
     } catch (error) {
       console.log(error)
       setError("Issue creating account! Please try again.")
@@ -95,21 +97,29 @@ export default function SignUpPage({ handlePageChange }) {
 
   return (
     <ThemeProvider theme={defaultTheme}>
-      <Container component="main" maxWidth="xs">
+      <Container component="main" maxWidth="xs"
+      sx={{
+        bgcolor: '#fafafa',      // light background (optional)
+        p: 4,                    // padding around the form
+        borderRadius: 3,         // rounded corners
+        boxShadow: 3,            // subtle shadow
+        mt: 8                    // margin top
+      }}
+      >
         <CssBaseline />
         <Box
           sx={{
-            marginTop: 8,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
+            p:2,
           }}
         >
           <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
             <LockOutlinedIcon />
           </Avatar>
           <Typography component="h1" variant="h5">
-            Sign up
+            Sign Up for Data Center Robot
           </Typography>
           <Box component="form" noValidate onSubmit={handleSubmit} sx={{ mt: 3 }}>
             <Grid container spacing={2}>
@@ -177,7 +187,7 @@ export default function SignUpPage({ handlePageChange }) {
             </Button>
             <Grid container>
               <Grid item>
-                <Link href="#" onClick={() => handlePageChange('signin')} variant="body2">
+                <Link href="/" variant="body2">
                   Already have an account? Sign in
                 </Link>
               </Grid>
