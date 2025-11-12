@@ -95,24 +95,29 @@ export default function SignInPage({ connection, updateConnection }) {
 
   return (
     <ThemeProvider theme={defaultTheme}>
-      <Container component="main" maxWidth="xs">
+      <Container component="main" maxWidth="xs"
+      sx={{
+        bgcolor: '#fafafa',      // light background (optional)
+        p: 4,                    // padding around the form
+        borderRadius: 3,         // rounded corners
+        boxShadow: 3,            // subtle shadow
+        mt: 8                    // margin top
+      }}
+      >
         <CssBaseline />
         <Box
           sx={{
-            marginTop: 8,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
+            p:2,
           }}
         >
-          <Typography component="h1" variant="h4">
-            Data Center Robot
-          </Typography>
           <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
             <LockOutlinedIcon />
           </Avatar>
           <Typography component="h1" variant="h5">
-            Sign in
+            Sign In to Data Center Robot
           </Typography>
           <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 1 }}>
             <TextField
@@ -154,6 +159,13 @@ export default function SignInPage({ connection, updateConnection }) {
             >
               Sign In
             </Button>
+            <Grid container>
+              <Grid item>
+                <Link href="/signup" variant="body2"> 
+                  Don't have an account? Sign up now
+                </Link>
+              </Grid>
+            </Grid>
             <Snackbar
               anchorOrigin = {{vertical, horizontal}}
               open={open}
