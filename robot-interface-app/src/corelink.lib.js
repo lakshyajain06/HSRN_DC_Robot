@@ -1253,63 +1253,9 @@ const corelink = {};
       for (const streamID in senderStreams) if (streamID) streamIDs.push(parseInt(streamID, 10))
       if (debug) console.log('Exit: Disconnect Request.')
       const dis = await disconnect({ streamIDs }).catch((err) => reject(err))
-      
-      // Clear token and reset connection state
-      token = null
-      connected = false
-      if (control.client) {
-        control.client.close()
-      }
-      
       if (dis === true) resolve(true)
       else reject(dis)
     })))
-  }
-
-  /**
-   * Reset the corelink connection and clear all state
-   * Call this before logging in again to prevent session conflicts
-   * @module reset
-   */
-  async function reset() {
-    console.log('Resetting corelink...')
-    return new Promise((resolve) => {
-      // Clear token
-      token = null
-      connected = false
-      
-      // Close control connection if exists
-      if (control.client) {
-        try {
-          control.client.close()
-        } catch (e) {
-          console.log('Error closing control client:', e)
-        }
-      }
-      
-      // Clear receiver stream
-      if (receiverStream.client) {
-        try {
-          receiverStream.client.close()
-        } catch (e) {
-          console.log('Error closing receiver client:', e)
-        }
-      }
-      
-      // Clear sender streams
-      for (const streamID in senderStreams) {
-        if (senderStreams[streamID].client) {
-          try {
-            senderStreams[streamID].client.close()
-          } catch (e) {
-            console.log('Error closing sender client:', e)
-          }
-        }
-      }
-      
-      console.log('Corelink reset complete.')
-      resolve(true)
-    })
   }
 
   // End Common Functions
@@ -1337,7 +1283,6 @@ const corelink = {};
   this.createReceiver = createReceiver
   this.getReceiverID = getReceiverID
   this.exit = exit
-  this.reset = reset
   this.login = login
   this.setConfig = setConfig
   this.listStreams = listStreams
