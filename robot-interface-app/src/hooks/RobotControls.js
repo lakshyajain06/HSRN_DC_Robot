@@ -142,8 +142,7 @@ const useRobotControls = () => {
   return {
     handleStart, handleMove, handleStop,
     handleSliderChange,
-    sliderRef, sliderTextRef, sliderValues,
-    sliderTextRef, renderTick,
+    sliderRef, sliderTextRef, sliderValues, renderTick,
     displayInput
   };
 }
