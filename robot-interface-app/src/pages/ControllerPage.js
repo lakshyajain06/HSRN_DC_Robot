@@ -17,6 +17,7 @@ import Paper from '@mui/material/Paper';
 import useSnackbar from '../hooks/Snackbar';
 import useAV from '../hooks/AV';
 import useRobotControls from '../hooks/RobotControls';
+import useCamControls from '../hooks/CameraControls';
 
 import {MeetingProvider, useMeeting} from '../contexts/MeetingContext';
 import {startPos, maxContraints, minContraints} from '../constants/motor_const';
@@ -58,6 +59,10 @@ function ControllerPageContent ({ connection, updateConnection }) {
     renderTick, sliderRef, sliderTextRef, sliderValues,
     displayInput
   } = useRobotControls();
+
+  const {
+    handleCamStart, handleCamMove, handleCamStop, displayCamInput
+  } = useCamControls();
 
   // Variables
   const VIDEO_WPX = `${VIDEO_W}px`;
@@ -246,6 +251,15 @@ function ControllerPageContent ({ connection, updateConnection }) {
                   stop={handleStop}
                   pos={displayInput}
                   size={75}
+                />
+              </Grid>
+              <Grid item xs={'auto'}>
+                <Joystick
+                    start={handleCamStart}
+                    move={handleCamMove}
+                    stop={handleCamStop}
+                    pos={displayCamInput}
+                    size={60}
                 />
               </Grid>
             </Grid>
