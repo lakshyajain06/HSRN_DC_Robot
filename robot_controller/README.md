@@ -69,17 +69,20 @@ Disclaimer: this is the setup directions only for mac os. I do not have access t
     ...
     ```
 
-4.  Use device index and plug it into this [INSERT DEVICE INDEX HERE] as a string:
+4.  Use device index and plug it into this [INSERT DEVICE INDEX HERE] as a string. Make sure to START STREAM PRIOR TO STARTING DOCKER ROS NODE:
 
     ```shell
-    $ ffmpeg -f avfoundation -framerate 30 -pixel_format uyvy422 -i "[INSERT DEVICE INDEX HERE]" \
-           -f mpegts -codec:v libx264 -b:v 2000k -tune zerolatency \
+    ffmpeg -f avfoundation -framerate 30 -pixel_format uyvy422 -video_size 640x480 -i "0" \
+           -f mpegts -codec:v libx264 -preset ultrafast -profile:v baseline -level 3.0 \
+           -b:v 1000k -maxrate 1200k -bufsize 2000k \
+           -g 10 -keyint_min 10 -sc_threshold 0 \
+           -tune zerolatency -x264opts "nal-hrd=cbr:force-cfr=1" \
+           -pix_fmt yuv420p \
            "tcp://0.0.0.0:8080?listen=1"
     ```
 
-5.  Run through robot controller docker setup above, and there should be logs that say you're connected to the ffmpeg stream
+5.  After you've got your ffmpeg camera stream going, you should be able to run these cmds below to start the sender, which will start sending to the frontend react application. 
 
-    1.  Before going through the setup make sure you build this command to ensure OpenCV is installed:
 
     ```shell
     $ docker compose up --build
