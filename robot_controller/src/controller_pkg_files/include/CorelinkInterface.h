@@ -7,6 +7,11 @@
 
 #include "corelink_all.hpp"
 #include "RosInterface.h"
+#include <thread>
+#include <chrono>
+#include <atomic>
+#include <string>
+#include <opencv2/opencv.hpp>
 
 
 template<typename t> using in = corelink::in<t>;
@@ -28,12 +33,25 @@ public:
 
 
     void createReceiver();
+    void createSender();
+    void sendData(corelink::rvref<std::vector<uint8_t>> data,
+                   corelink::rvref<corelink::utils::json> headers);
     void addOnUpdateHandler();
+    
+    void startHeartbeat();
+    void stopHeartbeat();
+    void sendHeartbeat();
+
+    void createVideoSender();
+    void startVideoStreaming(const std::string& streamUrl = "tcp://host.docker.internal:8080");
+    void stopVideoStreaming();
+    void sendVideoFrame(const cv::Mat& frame);
 
 private:
 
     corelink::client::corelink_classic_client client;
     corelink::core::network::channel_id_type controlChannelId;
+    corelink::core::network::channel_id_type senderChannelId;
     corelink::client::corelink_client_connection_info info = corelink::client::corelink_client_connection_info(corelink::core::network::constants::protocols::tcp).set_certificate_path("");
     
     bool done = false;
@@ -47,7 +65,18 @@ private:
     std::string endpoint = HOST_IP;
 
     std::shared_ptr<RosInterface> rosController;
-
+    
+    // Heartbeat 
+    std::thread heartbeatThread;
+    std::atomic<bool> heartbeatRunning;
+    int heartbeatCounter;
+    
+    // Video Streaming 
+    corelink::core::network::channel_id_type videoSenderChannelId;
+    std::string videoStreamType = "browser-video";  
+    std::thread videoStreamThread;
+    std::atomic<bool> videoStreamRunning;
+    cv::VideoCapture videoCap;
 };
 
 
