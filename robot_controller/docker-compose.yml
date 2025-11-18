@@ -14,5 +14,5 @@ services:
     
     environment:
       - LANG=en_US.utf8\
-    restart: no
+    restart: 'no'
 

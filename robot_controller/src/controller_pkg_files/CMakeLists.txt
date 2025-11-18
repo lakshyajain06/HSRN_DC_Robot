@@ -18,9 +18,11 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(robot_controller_interfaces REQUIRED)
+find_package( OpenCV REQUIRED )
 
 
 include_directories(include /usr/include/LibSerial)
+include_directories( ${OpenCV_INCLUDE_DIRS} )
 
 add_executable(corelink-controller src/RobotControllerMain.cpp src/CorelinkInterface.cpp src/RosInterface.cpp)
 
@@ -67,6 +69,7 @@ target_link_libraries(corelink-controller
     libwebsockets.so 
     libssl.so 
     libcrypto.so
+    ${OpenCV_LIBS}
 )
 
 set_target_properties(corelink-controller PROPERTIES

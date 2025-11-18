@@ -2,7 +2,8 @@
 
 
 // constructor for the CorelinkInterface class
-CorelinkInterface::CorelinkInterface(std::shared_ptr<RosInterface> controller) : rosController(controller) {}
+CorelinkInterface::CorelinkInterface(std::shared_ptr<RosInterface> controller) 
+    : rosController(controller), heartbeatRunning(false), heartbeatCounter(0) {}
 
 
 void CorelinkInterface::onChannelInit(corelink::core::network::channel_id_type channelId) 
@@ -59,11 +60,13 @@ void CorelinkInterface::createControlChannel()
                         std::cout << "Authentication seems okay...\n";
                         addOnUpdateHandler();
                         createReceiver();
+                        createSender();
                     }
     );
 }
 
 void CorelinkInterface::disconnectControlChannel() {
+    stopHeartbeat();
     client.request(controlChannelId,
                     corelink::client::corelink_functions::disconnect,
                     std::make_shared<corelink::client::request_response::requests::disconnect_streams_request>(),
@@ -109,6 +112,7 @@ void CorelinkInterface::createReceiver()
                              in<std::vector<uint8_t >>
                              data)
     {
+        
         // std::cout << "Received some data from data channel: " << host_id << " corresponding to Corelink Stream ID: "
         //           << stream_id << '\n';
 
@@ -173,6 +177,64 @@ void CorelinkInterface::createReceiver()
             }
     );
 }
+
+    void CorelinkInterface::createSender()
+    {
+
+        auto create_sender_request = std::make_shared<
+                corelink::client::request_response::requests::modify_sender_stream_request>(
+                corelink::core::network::constants::protocols::udp
+        );
+
+        create_sender_request->alert = true;
+        create_sender_request->echo = true;
+        create_sender_request->workspace = workspace;
+        create_sender_request->stream_type = "['" + streamType + "']\n";
+
+        // this is a callback that will be called if there is an error while sending data
+        create_sender_request->on_error = [](
+                corelink::core::network::channel_id_type channel_id,
+                corelink::in<std::string> err)
+        {
+            std::cerr << "Error while sending data on the data channel ID: " << channel_id << " Error: " << err << "\n";
+        };
+
+        // the socket is created and open. you want to capture your sender channel ID in this callback
+        create_sender_request->
+                on_init = [this](corelink::core::network::channel_id_type dataChannelId)
+        {
+            senderChannelId = dataChannelId;
+            std::cout << "Network channel for sender data channel ID " << senderChannelId << " is set up.\n";
+            // Start heartbeat only after sender is fully initialized
+            startHeartbeat();
+        };
+
+        // now that we have established how we want to handle our sender creation, we just pass this along to the request
+        // function to set up and remember
+        client.request(
+                controlChannelId,
+                corelink::client::corelink_functions::create_sender,
+                create_sender_request,
+                [](corelink::core::network::channel_id_type controlChannelId,
+                   corelink::in<std::string> msg,
+                   corelink::in<std::shared_ptr<corelink::client::request_response::responses::corelink_server_response_base>> response)
+                {
+                    std::cout << "Create sender request completed! \n";
+                    return;
+                }
+        );
+    }
+
+void CorelinkInterface::sendData(corelink::rvref<std::vector<uint8_t>> data,
+                corelink::rvref<corelink::utils::json> headers)
+{
+    client.send_data(
+            senderChannelId,
+            std::forward<std::vector<uint8_t>>(data),
+            std::forward<corelink::utils::json>(headers)
+    );
+}
+
 void CorelinkInterface::addOnUpdateHandler()
 {
     client.request(
@@ -217,4 +279,204 @@ void CorelinkInterface::addOnUpdateHandler()
             }
         }
     );
+}
+
+void CorelinkInterface::startHeartbeat()
+{
+    if (heartbeatRunning.load()) {
+        std::cout << "Heartbeat already running\n";
+        return;
+    }
+    
+    heartbeatRunning.store(true);
+    heartbeatCounter = 0;
+    
+    heartbeatThread = std::thread([this]() {
+        std::cout << "Heartbeat thread started - will send data every 3 seconds\n";
+        
+        while (heartbeatRunning.load()) {
+            sendHeartbeat();
+            std::this_thread::sleep_for(std::chrono::seconds(3));
+        }
+        
+        std::cout << "Heartbeat thread stopped\n";
+    });
+}
+
+void CorelinkInterface::stopHeartbeat()
+{
+    if (!heartbeatRunning.load()) {
+        return;
+    }
+    
+    heartbeatRunning.store(false);
+    
+    if (heartbeatThread.joinable()) {
+        heartbeatThread.join();
+    }
+    
+    std::cout << "Heartbeat stopped after " << heartbeatCounter << " beats\n";
+}
+
+void CorelinkInterface::sendHeartbeat()
+{
+    heartbeatCounter++;
+    
+    corelink::utils::json heartbeatJson;
+    heartbeatJson.append("type", std::string("heartbeat"));
+    heartbeatJson.append("counter", heartbeatCounter);
+    heartbeatJson.append("timestamp", std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count());
+    
+    std::string jsonStr = heartbeatJson.to_string();
+    std::vector<uint8_t> data(jsonStr.begin(), jsonStr.end());
+    
+    corelink::utils::json headers;
+    headers.append("content-type", std::string("application/json"));
+    headers.append("heartbeat", std::string("true"));
+    
+    std::cout << "Sending heartbeat #" << heartbeatCounter << ": " << jsonStr << "\n";
+    
+    sendData(std::move(data), std::move(headers));
+}
+
+void CorelinkInterface::createVideoSender()
+{
+    auto create_video_sender_request = std::make_shared<
+            corelink::client::request_response::requests::modify_sender_stream_request>(
+            corelink::core::network::constants::protocols::udp
+    );
+
+    create_video_sender_request->alert = true;
+    create_video_sender_request->echo = true;
+    create_video_sender_request->workspace = workspace;
+    create_video_sender_request->stream_type = "['" + videoStreamType + "']\n";
+
+    create_video_sender_request->on_error = [](
+            corelink::core::network::channel_id_type channel_id,
+            corelink::in<std::string> err)
+    {
+        std::cerr << "Error while sending video data on channel ID: " << channel_id << " Error: " << err << "\n";
+    };
+
+    create_video_sender_request->on_init = [this](corelink::core::network::channel_id_type dataChannelId)
+    {
+        videoSenderChannelId = dataChannelId;
+        std::cout << "Video sender channel ID " << videoSenderChannelId << " is set up.\n";
+    };
+
+    client.request(
+            controlChannelId,
+            corelink::client::corelink_functions::create_sender,
+            create_video_sender_request,
+            [this](corelink::core::network::channel_id_type controlChannelId,
+               corelink::in<std::string> msg,
+               corelink::in<std::shared_ptr<corelink::client::request_response::responses::corelink_server_response_base>> response)
+            {
+                std::cout << "Create video sender request completed!\n";
+            }
+    );
+}
+
+void CorelinkInterface::startVideoStreaming(const std::string& streamUrl)
+{
+    if (videoStreamRunning.load()) {
+        std::cout << "Video streaming already running\n";
+        return;
+    }
+    
+    std::cout << "Connecting to TCP video stream: " << streamUrl << std::endl;
+    
+    videoCap.open(streamUrl, cv::CAP_FFMPEG);
+    
+    if (!videoCap.isOpened()) {
+        std::cerr << "Error: Could not connect to video stream at " << streamUrl << std::endl;
+        std::cerr << "Make sure the ffmpeg TCP server is running on the host" << std::endl;
+        return;
+    }
+    
+    double streamWidth = videoCap.get(cv::CAP_PROP_FRAME_WIDTH);
+    double streamHeight = videoCap.get(cv::CAP_PROP_FRAME_HEIGHT);
+    double streamFps = videoCap.get(cv::CAP_PROP_FPS);
+    
+    std::cout << "Stream properties - Width: " << streamWidth 
+              << ", Height: " << streamHeight 
+              << ", FPS: " << streamFps << std::endl;
+    
+    videoStreamRunning.store(true);
+    
+    videoStreamThread = std::thread([this]() {
+        std::cout << "Video streaming thread started\n";
+        cv::Mat frame;
+        
+        static int framesRead = 0;
+        while (videoStreamRunning.load()) {
+            if (videoCap.read(frame)) {
+                framesRead++;
+                if (!frame.empty()) {
+                    sendVideoFrame(frame);
+                } else {
+                    std::cerr << "️ Video Stream: Warning: Received empty frame #" << framesRead << " from stream" << std::endl;
+                }
+            } else {
+                std::cerr << " Video Stream: Warning: Failed to read frame from stream (attempt #" << framesRead << ")" << std::endl;
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
+        }
+        
+        std::cout << "Video streaming thread stopped\n";
+    });
+}
+
+void CorelinkInterface::stopVideoStreaming()
+{
+    if (!videoStreamRunning.load()) {
+        return;
+    }
+    
+    videoStreamRunning.store(false);
+    
+    if (videoStreamThread.joinable()) {
+        videoStreamThread.join();
+    }
+    
+    if (videoCap.isOpened()) {
+        videoCap.release();
+    }
+    
+    std::cout << "Video streaming stopped\n";
+}
+
+void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
+{
+    static int frameCount = 0;
+    frameCount++;
+    
+    cv::Mat resizedFrame;
+    cv::resize(frame, resizedFrame, cv::Size(400, 300)); // VIDEO_W x VIDEO_H
+    
+    std::vector<uchar> buffer;
+    std::vector<int> compression_params;
+    compression_params.push_back(cv::IMWRITE_WEBP_QUALITY);
+    compression_params.push_back(50);
+    
+    if (cv::imencode(".webp", resizedFrame, buffer, compression_params)) {
+        std::vector<uint8_t> data(buffer.begin(), buffer.end());
+        
+        corelink::utils::json headers;
+        headers.append("content-type", std::string("image/webp"));
+        headers.append("type", std::string("video"));
+        
+        std::cout << " Video Stream: Frame #" << frameCount 
+                  << " sent to frontend - Size: " << data.size() 
+                  << " bytes, Channel: " << videoSenderChannelId << std::endl;
+        
+        client.send_data(
+            videoSenderChannelId,
+            std::move(data),
+            std::move(headers)
+        );
+    } else {
+        std::cerr << " Video Stream: Failed to encode frame #" << frameCount << " as WebP" << std::endl;
+    }
 }
