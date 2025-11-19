@@ -1,9 +1,14 @@
 #include "CorelinkInterface.h"
-
+#include "RosInterface.h"
 
 // constructor for the CorelinkInterface class
-CorelinkInterface::CorelinkInterface(std::shared_ptr<RosInterface> controller) 
-    : rosController(controller), heartbeatRunning(false), heartbeatCounter(0) {}
+CorelinkInterface::CorelinkInterface() 
+    : heartbeatRunning(false), heartbeatCounter(0) {}
+
+void CorelinkInterface::setRosInterfacePointer(RosInterface* ptr)
+{
+    rosController = ptr;
+}
 
 
 void CorelinkInterface::onChannelInit(corelink::core::network::channel_id_type channelId) 
