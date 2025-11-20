@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 tmux new-session -d -s robot
 tmux send-keys -t robot "source ./install/setup.bash" C-m

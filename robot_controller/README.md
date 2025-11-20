@@ -15,6 +15,9 @@ This repository contains the code for the robot controller, which can be run eit
    * [Build ROS Packages](#build-ros-packages)
    * [Run All Nodes](#run-all-nodes)
    * [Run Nodes Individually](#run-nodes-individually)
+   * [Camera Arguments](#camera-arguments)
+
+3. [Forward Camera Stream to Port](*forward-camera-stream-to-port)
 
 ---
 
@@ -51,6 +54,14 @@ This repository contains the code for the robot controller, which can be run eit
    ```bash
    ./setup.sh
    ```
+<!-- 4. At the moment, opencv is not included in the setup script so you must manually install them. Additionally set environment as shown below:
+
+   ```bash
+   export OpenCV_DIR=/usr/lib/x86_64-linux-gnu/cmake/opencv4
+   export PKG_CONFIG_PATH=/usr/lib/x86_64-linux-gnu/pkgconfig:$PKG_CONFIG_PATH
+   export LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
+ -->
+
 
 ---
 
@@ -93,30 +104,40 @@ After building the packages, run all nodes with:
 2. Run the desired package and script:
 
    ```bash
-   ros2 run <desired_package> <desired_script>
+   ros2 run <desired_package> <desired_script> <arguments>
    ```
-# Init Video Sender (Using Laptop Webcam):
+
+### Camera Arguments
+Docker:
+
+When running the camera node in docker, you need to first forward your camera stream to a port (see steps for ffmpeg in Forward Camera Stream to Port section)
+
+With the stream running, you need to tell the Camera node 1, you are not finding a local device, and 2, the url of the stream. We pass this information throught the ros_args when running the corelink_controller script (this is what instantiates the camera node)
+
+```bash
+ros2 run robot_controller corelink-controller --ros-args -p local_cam:=false -p cam_num:=0 -p url:=tcp://host.docker.internal:8080
+```
+
+If any of these arguments are not passed in, they will default to the following:
+- local_cam: true
+- cam_num: 0
+- url: tcp://host.docker.internal:8080
+
+When local_cam is true, opencv will open the device using cam_num. When false, opencv opens the device using url.
+
+---
+
+# Forward Camera Stream to Port:
 
 Disclaimer: this is the setup directions only for mac os. I do not have access to a windows or linux machine so I do not have a setup for those.
 
 ## Prerequisites
 
 - ffmpeg (Mac)
-- opencv (should be installed within docker container)
 
 ## How to Run
 
-1.  Run frontend robot-interface-app
-
-    ```shell
-    $ cd robot-interface-app
-    $ npm install
-    $ npm run start
-    ```
-
-2.  Follow login UI and create a meeting with Chalktalk
-
-3.  Find camera's device index with ffmpeg command, which lists out index's with corresponding devices
+1.  Find camera's device index with ffmpeg command, which lists out index's with corresponding devices
 
     ```shell
     $ ffmpeg -f avfoundation -list_devices true -i ""
@@ -133,7 +154,7 @@ Disclaimer: this is the setup directions only for mac os. I do not have access t
     ...
     ```
 
-4.  Use device index and plug it into this [INSERT DEVICE INDEX HERE] as a string. Make sure to START STREAM PRIOR TO STARTING DOCKER ROS NODE:
+2.  Use device index and plug it into this [INSERT DEVICE INDEX HERE] as a string. Make sure to START STREAM PRIOR TO STARTING DOCKER ROS NODE:
 
     ```shell
     ffmpeg -f avfoundation -framerate 30 -pixel_format uyvy422 -video_size 640x480 -i "0" \
@@ -145,23 +166,11 @@ Disclaimer: this is the setup directions only for mac os. I do not have access t
            "tcp://0.0.0.0:8080?listen=1"
     ```
 
-5.  After you've got your ffmpeg camera stream going, you should be able to run these cmds below to start the sender, which will start sending to the frontend react application. 
+3.  After you've got your ffmpeg camera stream going, you should be able to run the corelink_interface script with the instructions above and see the camera feed on the dashboard. 
 
 
     ```shell
     $ docker compose up --build
     $ ./run-docker
-    $ ./ros-build.sh interface && ./ros-build.sh controller && . ros_ws/install/setup.bash && ros2 run robot_controller robot-controller && ros2 run robot_controller robot-controller
-    ```
-
-    **example output**
-
-    ```shell
-    Connecting to TCP video stream...
-
-    Connecting to TCP video stream: tcp://host.docker.internal:8080
-    Stream properties - Width: 1080, Height: 1920, FPS: 2e+06
-    Video streaming thread started
-    Video Stream: Frame #1 sent to frontend - Size: 274 bytes, Channel: 16215833568961521504
-    Video Stream: Frame #2 sent to frontend - Size: 274 bytes, Channel: 16215833568961521504
+    $ ./ros-build.sh interface && ./ros-build.sh controller && . ros_ws/install/setup.bash && ros2 run robot_controller corelink-controller
     ```
