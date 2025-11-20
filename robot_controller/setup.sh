@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 START_DIR=$(pwd)
 
@@ -8,9 +8,44 @@ apt-get update && apt-get install -y locales && rm -rf /var/lib/apt/lists/* \
 
 export LANG=en_US.utf8
 
-apt-get update && \
-apt-get upgrade && \
-apt-get install -y python3-pip git openssl libssl-dev build-essential libserial-dev tmux && \
+apt-get update -y
+apt-get upgrade -y
+apt-get install -y python3-pip git openssl libssl-dev build-essential libserial-dev tmux pkg-config cmake wget unzip
+
+apt-get update -y
+apt-get install -y \
+    libopencv-dev \
+    libopencv-contrib-dev \
+    libopencv-core-dev \
+    libopencv-imgproc-dev \
+    libopencv-imgcodecs-dev \
+    libopencv-videoio-dev \
+    libopencv-highgui-dev \
+    libopencv-calib3d-dev \
+    libopencv-features2d-dev \
+    libopencv-objdetect-dev \
+    libopencv-video-dev \
+    libopencv-flann-dev \
+    libopencv-ml-dev \
+    libgtk-3-dev \
+    libavcodec-dev \
+    libavformat-dev \
+    libswscale-dev \
+    libv4l-dev \
+    libxvidcore-dev \
+    libx264-dev \
+    libjpeg-dev \
+    libpng-dev \
+    libtiff-dev \
+    libatlas-base-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+pkg-config --modversion opencv4 || echo "OpenCV version check failed"
+pkg-config --cflags opencv4 || echo "OpenCV cflags check failed"
+pkg-config --libs opencv4 || echo "OpenCV libs check failed"
+
+echo "OpenCV installed successfully"
+
 [ ! -d /robot/corelink-client ] && git clone https://dev.hsrn.nyu.edu/corelink/corelink-client.git /robot/corelink-client && \
 [ ! -d /robot/external-dependencies ] && git clone https://dev.hsrn.nyu.edu/corelink/external-dependencies.git /robot/external-dependencies && \
 git clone --single-branch --branch v4.3-stable https://github.com/warmcat/libwebsockets.git /robot/external-dependencies/cpp/libwebsockets && \
@@ -55,3 +90,9 @@ mkdir -p build && \
 cd build && \
 cmake .. && \
 make
+
+
+# Set OpenCV environment variables for easier discovery
+echo 'export OpenCV_DIR=/usr/lib/aarch64-linux-gnu/cmake/opencv4' >> ~/.bashrc
+echo 'export PKG_CONFIG_PATH=/usr/lib/aarch64-linux-gnu/pkgconfig:$PKG_CONFIG_PATH' >> ~/.bashrc
+echo 'export LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu:$LD_LIBRARY_PATH' >> ~/.bashrc
