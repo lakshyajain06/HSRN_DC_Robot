@@ -57,8 +57,8 @@ export default function SignInPage({ connection, updateConnection }) {
     try {
       await corelink.connect(credentials, configs);
       
-      // Store credentials in localStorage for reconnection on page reload
-      saveCorelinkCredentials(credentials, configs);
+      // Store credentials in localStorage for reconnection on page reload (password is encrypted)
+      await saveCorelinkCredentials(credentials, configs);
       
       let updatedUser = {'user' : data.get('username')}
       updateConnection(updatedUser)
