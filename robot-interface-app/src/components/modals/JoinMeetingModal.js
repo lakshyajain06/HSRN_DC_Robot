@@ -8,6 +8,8 @@ import corelink from "../../corelink.lib";
 import { useNavigate } from 'react-router-dom';
 
 import { MEETING_WORKSPACES } from '../../constants/corelink_const';
+import { reconnectCorelink } from '../../utils/corelinkUtils';
+import { cleanupMeetingBeforeRejoin } from '../../utils/meetingCleanup';
 
 const style = {
   position: 'absolute',
@@ -36,6 +38,9 @@ export default function JoinMeetingModal( {label, title, description, connection
       event.preventDefault();
       const data = new FormData(event.currentTarget);
       setWorkspace(data.get('workspace'));
+      
+      await reconnectCorelink();
+      await cleanupMeetingBeforeRejoin(connection.workspace);
       
       let response = "";
       let sender = connection.senderID;
