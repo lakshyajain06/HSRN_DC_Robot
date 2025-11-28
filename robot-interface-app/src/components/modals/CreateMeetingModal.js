@@ -91,7 +91,11 @@ export default function CreateMeetingModal( {label, title, description, connecti
   return (
     <div>
       <Paper elevation={3}>
-          <Button onClick={handleOpen} style={{width: "400px", height: "50px"}}>{label}</Button>
+          <Button onClick={handleOpen} 
+          // style={{width: "400px", height: "50px"}}
+          fullWidth // make it stretch
+          sx={{ height: 50 }} // optional: keep height
+          >{label}</Button>
       </Paper>
       <Modal
         open={open}
