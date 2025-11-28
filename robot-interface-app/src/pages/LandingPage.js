@@ -8,6 +8,7 @@ import { Button, Box, Card, CardContent, Stack } from '@mui/material';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import GroupAddIcon from '@mui/icons-material/GroupAdd';
 import corelink from "../corelink.lib"   // added import
+import { clearCorelinkCredentials } from '../utils/corelinkUtils';
 
 
 export default function LandingPage( {connection, updateConnection} ){
@@ -30,6 +31,8 @@ export default function LandingPage( {connection, updateConnection} ){
             console.log('Corelink disconnected');
         }
 
+        clearCorelinkCredentials();
+
         updateConnection({
             smSenderID: "",
             user: "",
@@ -38,7 +41,7 @@ export default function LandingPage( {connection, updateConnection} ){
             token: null,
             workspace: ""
         });
-
+        
         window.location.href = '/';
         
         console.log('Sign out complete');
