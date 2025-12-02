@@ -28,7 +28,7 @@ int main(int argc, char * argv[])
 
     // Setup audio sender
     std::cout << "Setting up audio sender..." << std::endl;
-    controlData.createAudioSender();
+    // controlData.createAudioSender();
 
     // Wait up to 5s for the audio sender to come up
     std::cout << "Waiting for audio sender to initialize..." << std::endl;

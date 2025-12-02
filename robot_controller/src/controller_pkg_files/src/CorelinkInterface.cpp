@@ -70,6 +70,7 @@ void CorelinkInterface::createControlChannel()
                         addOnUpdateHandler();
                         createReceiver();
                         createSender();
+                        createAudioSender();
                     }
     );
 }
@@ -215,7 +216,7 @@ void CorelinkInterface::createReceiver()
         {
             senderChannelId = dataChannelId;
             std::cout << "Network channel for sender data channel ID " << senderChannelId << " is set up.\n";
-            audioSenderDataChannelId = dataChannelId;
+            // audioSenderDataChannelId = dataChannelId;
 std::cout << "[Corelink] Stored audioSenderDataChannelId = " << audioSenderDataChannelId << "\n";
             // Start heartbeat only after sender is fully initialized
             startHeartbeat();
@@ -577,7 +578,7 @@ void CorelinkInterface::playPrerecordedAudio(const std::string& audioFilePath)
     std::cout << "[Corelink] Buffer size before send: " << bytesToSend << "\n";
 
     // Send on the audio data channel (frontend must subscribe to audio_stream)
-    corelink::core::network::channel_id_type sendChannel = audioSenderDataChannelId;
+    corelink::core::network::channel_id_type sendChannel = audioSenderChannelId;
 
     std::cout << "[Corelink] Sending audio on audio data channel: " << sendChannel << "\n";
 
@@ -589,5 +590,5 @@ void CorelinkInterface::playPrerecordedAudio(const std::string& audioFilePath)
 
 
     std::cout << "[Corelink] Sent prerecorded audio (" << bytesToSend << " bytes) on channel " << sendChannel << "\n";
-// ...existing code...
+
 }

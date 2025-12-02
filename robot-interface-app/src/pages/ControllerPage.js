@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useRef, useCallback} from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Joystick } from 'react-joystick-component';
 import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
@@ -18,22 +18,23 @@ import useSnackbar from '../hooks/Snackbar';
 import useAV from '../hooks/AV';
 import useRobotControls from '../hooks/RobotControls';
 
-import {MeetingProvider, useMeeting} from '../contexts/MeetingContext';
-import {startPos, maxContraints, minContraints} from '../constants/motor_const';
+import { MeetingProvider, useMeeting } from '../contexts/MeetingContext';
+import { startPos, maxContraints, minContraints } from '../constants/motor_const';
 import { VIDEO_W, VIDEO_H } from '../constants/corelink_const';
 
 export default function ControllerPage({ connection, updateConnection }) {
   return (
     <MeetingProvider>
-      <ControllerPageContent connection={connection} updateConnection={updateConnection}/>
+      <ControllerPageContent connection={connection} updateConnection={updateConnection} />
     </MeetingProvider>
+
   );
 }
 function valuetext(value) {
   return `${value}`;
 }
 
-function ControllerPageContent ({ connection, updateConnection }) {
+function ControllerPageContent({ connection, updateConnection }) {
 
   const workspace = connection.workspace;
   console.log(connection);
@@ -51,7 +52,7 @@ function ControllerPageContent ({ connection, updateConnection }) {
     videoRef, canvasRef,
     unloadAV, unloadCorelink,
     renderMediaComponent
-  }  = useAV(connection.user, connection.workspace, showSnackbar);
+  } = useAV(connection.user, connection.workspace, showSnackbar);
 
   const {
     handleStart, handleMove, handleStop,
@@ -99,161 +100,166 @@ function ControllerPageContent ({ connection, updateConnection }) {
     <Box
       height="100vh"
     >
-    <div className='maindiv'>
-      Workspace Name : {workspace}
-      <div id='controls'>
-        {/* <div id='dock' className='button'>Dock</div>
+      <div className='maindiv'>
+        Workspace Name : {workspace}
+        <div id='controls'>
+          {/* <div id='dock' className='button'>Dock</div>
         <div id='undock' className='button'>Restart</div> */}
-        <div id='mirror' className='button' onClick={applyStyle}>Mirror Video</div>
+          <div id='mirror' className='button' onClick={applyStyle}>Mirror Video</div>
+        </div>
+
+        <Grid container spacing={3}>
+          <Grid item xs={4}>
+            <React.Fragment key="myVideo">
+              {isVideoOn ?
+                <>
+                  <video width={VIDEO_WPX} ref={videoRef} id="video" autoPlay muted></video>
+                  <canvas width={VIDEO_WPX} height={VIDEO_HPX} ref={canvasRef} hidden></canvas>
+                </>
+                :
+                <>
+                  <video width={VIDEO_WPX} ref={videoRef} id="video" autoPlay muted hidden></video>
+                  <canvas width={VIDEO_WPX} height={VIDEO_HPX} ref={canvasRef}></canvas>
+                </>
+              }
+            </React.Fragment>
+          </Grid>
+
+          {videoStreamList.length > 0 ?
+            <>
+              {videoStreamList.map((obj, i) => {
+                return (
+                  <React.Fragment key={obj.streamID}>
+                    {renderMediaComponent(obj.streamID, obj.user, i)}
+                  </React.Fragment>
+                );
+              })}
+            </>
+            :
+            <></>
+          }
+          <audio
+            src="/audio/bianca-recording.mp3"
+            controls
+            autoPlay
+          />
+        </Grid>
+
       </div>
 
-      <Grid container spacing={3}>
-        <Grid item xs={4}>
-          <React.Fragment key="myVideo">
-            {isVideoOn ?
-              <>
-                <video width={VIDEO_WPX} ref={videoRef} id="video" autoPlay muted></video>
-                <canvas width={VIDEO_WPX} height={VIDEO_HPX} ref={canvasRef} hidden></canvas>
-              </>
-              :
-              <>
-                <video width={VIDEO_WPX} ref={videoRef} id="video" autoPlay muted hidden></video>
-                <canvas width={VIDEO_WPX} height={VIDEO_HPX} ref={canvasRef}></canvas>
-              </>
-            }
-          </React.Fragment>
-        </Grid>
+      <div>
+        <Box
+          sx={{
+            position: 'fixed',
+            top: 16,
+            right: 16,
+            // width: 300,
+            p: 2,
+            zIndex: 1300, // stay on top
+          }}
+        >
+          <Paper elevation={4} sx={{ p: 2 }}>
+            <Typography variant="h6" gutterBottom>
+              Motor Controls
+            </Typography>
 
-        {videoStreamList.length > 0 ?
-          <>
-            {videoStreamList.map((obj, i) => {
-              return (
-                <React.Fragment key={obj.streamID}>
-                  {renderMediaComponent(obj.streamID, obj.user, i)}
-                </React.Fragment>
-              );
-            })}
-          </>
-        :
-          <></>
-        }
-      </Grid>
-
-    </div>
-
-    <div>
-    <Box
-      sx={{
-        position: 'fixed',
-        top: 16,
-        right: 16,
-        // width: 300,
-        p: 2,
-        zIndex: 1300, // stay on top
-      }}
-    >
-      <Paper elevation={4} sx={{ p: 2 }}>
-        <Typography variant="h6" gutterBottom>
-          Motor Controls
-        </Typography>
-
-        <Box sx={{ display: 'flex', flexDirection: 'row', gap: 2 }}>
-          {[0, 1, 2, 3, 4].map((val) => (
-            <Box key={val} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <Typography>{val+1}</Typography>
-              <Slider
-                ref = {(el) => {sliderRef.current[val] = el}}
-                key = {`slider-${val}-${renderTick}`}
-                orientation="vertical"
-                valueLabelDisplay="auto"
-                defaultValue={sliderValues.current[val]}
-                aria-label={`Slider ${val + 1}`}
-                getAriaValueText={valuetext}
-                min={minContraints[val]}
-                max={maxContraints[val]}
-                step={1}
-                sx={{
-                  height: 300,
-                  pointerEvents: 'none',
-                  '& input': {pointerEvents: 'auto'},
-                  '& .MuiSlider-thumb': {display: 'none'}
-                }}
-              />
-              <div ref={(el) => {sliderTextRef.current[val] = el}}>null</div>
+            <Box sx={{ display: 'flex', flexDirection: 'row', gap: 2 }}>
+              {[0, 1, 2, 3, 4].map((val) => (
+                <Box key={val} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <Typography>{val + 1}</Typography>
+                  <Slider
+                    ref={(el) => { sliderRef.current[val] = el }}
+                    key={`slider-${val}-${renderTick}`}
+                    orientation="vertical"
+                    valueLabelDisplay="auto"
+                    defaultValue={sliderValues.current[val]}
+                    aria-label={`Slider ${val + 1}`}
+                    getAriaValueText={valuetext}
+                    min={minContraints[val]}
+                    max={maxContraints[val]}
+                    step={1}
+                    sx={{
+                      height: 300,
+                      pointerEvents: 'none',
+                      '& input': { pointerEvents: 'auto' },
+                      '& .MuiSlider-thumb': { display: 'none' }
+                    }}
+                  />
+                  <div ref={(el) => { sliderTextRef.current[val] = el }}>null</div>
+                </Box>
+              ))}
             </Box>
-          ))}
+          </Paper>
         </Box>
-      </Paper>
-    </Box>
 
-    </div>
+      </div>
 
-    <Box
-      position="fixed"
-      width="100vw"
-      bottom={0}
-      backgroundColor="grey"
-      sx={{
-        p: 3
-      }}
-    >
-      <Grid
-        container
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
+      <Box
+        position="fixed"
+        width="100vw"
+        bottom={0}
+        backgroundColor="grey"
+        sx={{
+          p: 3
+        }}
       >
-        <Grid item sx={{ml:4}}>
-          <Grid container spacing={7}>
-            <Grid item>
-              <IconButton onClick={toggleAudio}>
-                {isAudioOn ? <KeyboardVoiceIcon/> : <MicOffIcon/>}
-              </IconButton>
-            </Grid>
-            <Grid item>
-              <IconButton onClick={toggleVideo}>
-                {isVideoOn ? <VideocamIcon/> : <VideocamOffIcon/>}
-              </IconButton>
+        <Grid
+          container
+          direction="row"
+          justifyContent="space-between"
+          alignItems="center"
+        >
+          <Grid item sx={{ ml: 4 }}>
+            <Grid container spacing={7}>
+              <Grid item>
+                <IconButton onClick={toggleAudio}>
+                  {isAudioOn ? <KeyboardVoiceIcon /> : <MicOffIcon />}
+                </IconButton>
+              </Grid>
+              <Grid item>
+                <IconButton onClick={toggleVideo}>
+                  {isVideoOn ? <VideocamIcon /> : <VideocamOffIcon />}
+                </IconButton>
+              </Grid>
             </Grid>
           </Grid>
-        </Grid>
-        <Grid>
-        </Grid>
-        <Grid item
-        >
-          <Box
-            sx={{
-              mr: 15,
-              display: 'flex',
-              flexDirection: 'row-reverse',
-            }}
+          <Grid>
+          </Grid>
+          <Grid item
           >
-            <Grid container spacing={3}>
-              <Grid item xs={8}>
-                <Box
-                  width="10vw"
-                  sx={{
-                    mt: 3,
-                  }}
-                >
-                  Battery: 100%
-                </Box>
+            <Box
+              sx={{
+                mr: 15,
+                display: 'flex',
+                flexDirection: 'row-reverse',
+              }}
+            >
+              <Grid container spacing={3}>
+                <Grid item xs={8}>
+                  <Box
+                    width="10vw"
+                    sx={{
+                      mt: 3,
+                    }}
+                  >
+                    Battery: 100%
+                  </Box>
+                </Grid>
+                <Grid item xs={4}>
+                  <Joystick
+                    start={handleStart}
+                    move={handleMove}
+                    stop={handleStop}
+                    pos={displayInput}
+                    size={75}
+                  />
+                </Grid>
               </Grid>
-              <Grid item xs={4}>
-                <Joystick
-                  start={handleStart}
-                  move={handleMove}
-                  stop={handleStop}
-                  pos={displayInput}
-                  size={75}
-                />
-              </Grid>
-            </Grid>
-          </Box>
-          {SnackbarComponent}
+            </Box>
+            {SnackbarComponent}
+          </Grid>
         </Grid>
-      </Grid>
-    </Box>
+      </Box>
     </Box>
   );
 };
