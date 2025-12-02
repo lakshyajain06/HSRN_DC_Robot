@@ -1,6 +1,10 @@
 #include "CorelinkInterface.h"
 #include "RosInterface.h"
 
+#include <fstream>
+#include <iterator>
+#include <iostream>
+
 // constructor for the CorelinkInterface class
 CorelinkInterface::CorelinkInterface() 
     : heartbeatRunning(false), heartbeatCounter(0) {}
@@ -197,7 +201,8 @@ void CorelinkInterface::createReceiver()
         create_sender_request->stream_type = "['" + streamType + "']\n";
 
         // this is a callback that will be called if there is an error while sending data
-        create_sender_request->on_error = [](
+        create_sender_request->
+                on_error = [](
                 corelink::core::network::channel_id_type channel_id,
                 corelink::in<std::string> err)
         {
@@ -210,6 +215,8 @@ void CorelinkInterface::createReceiver()
         {
             senderChannelId = dataChannelId;
             std::cout << "Network channel for sender data channel ID " << senderChannelId << " is set up.\n";
+            audioSenderDataChannelId = dataChannelId;
+std::cout << "[Corelink] Stored audioSenderDataChannelId = " << audioSenderDataChannelId << "\n";
             // Start heartbeat only after sender is fully initialized
             startHeartbeat();
         };
@@ -484,4 +491,103 @@ void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
     } else {
         std::cerr << " Video Stream: Failed to encode frame #" << frameCount << " as WebP" << std::endl;
     }
+}
+
+
+// NEW CODE
+void CorelinkInterface::createAudioSender()
+{
+    auto request = std::make_shared<
+        corelink::client::request_response::requests::modify_sender_stream_request>(
+        corelink::core::network::constants::protocols::udp
+    );
+
+    request->alert = true;
+    request->echo = true;
+    request->workspace = workspace;
+    request->stream_type = "['" + audioStreamType + "']\n";
+
+    request->on_error = [](corelink::core::network::channel_id_type channel_id, corelink::in<std::string> err) {
+        std::cerr << "Audio sender error: " << err << "\n";
+    };
+
+    request->on_init = [this](corelink::core::network::channel_id_type channelId) {
+        audioSenderChannelId = channelId;
+        std::cout << "Audio sender ready (ID: " << channelId << ")\n";
+    };
+
+    client.request(
+        controlChannelId,
+        corelink::client::corelink_functions::create_sender,
+        request,
+        [](auto, auto, auto) {
+            std::cout << "Audio sender created!\n";
+        }
+    );
+}
+
+void CorelinkInterface::playPrerecordedAudio(const std::string& audioFilePath)
+{
+   std::cout << "[Corelink] Playing prerecorded audio: " << audioFilePath << std::endl;
+
+    if (audioSenderChannelId == 0) {
+        std::cerr << "[Corelink] ERROR: audioSenderChannelId not set\n";
+        return;
+    }
+
+    std::ifstream file(audioFilePath, std::ios::binary);
+    if (!file.is_open()) {
+        std::cerr << "[Corelink] ERROR: Failed to open file: " << audioFilePath << "\n";
+        return;
+    }
+
+    // Get file size
+    file.seekg(0, std::ios::end);
+    size_t fileSize = file.tellg();
+    file.seekg(0, std::ios::beg);
+
+    std::cout << "[Corelink] File size: " << fileSize << " bytes\n";
+
+    if (fileSize == 0) {
+        std::cerr << "[Corelink] ERROR: File is empty\n";
+        file.close();
+        return;
+    }
+
+    std::vector<uint8_t> buffer(fileSize);
+    file.read(reinterpret_cast<char*>(buffer.data()), fileSize);
+
+    if (file.gcount() != static_cast<std::streamsize>(fileSize)) {
+        std::cerr << "[Corelink] ERROR: Read only " << file.gcount() << " of " << fileSize << " bytes\n";
+        file.close();
+        return;
+    }
+
+    file.close();
+    std::cout << "[Corelink] Successfully loaded " << buffer.size() << " bytes\n";
+
+    // Build headers
+    corelink::utils::json headers;
+    headers.append("type", std::string("audio"));
+    headers.append("content-type", std::string("audio/webm"));
+    headers.append("length", static_cast<int>(buffer.size()));
+
+    // capture size before moving
+   const size_t bytesToSend = buffer.size();
+    std::cout << "[Corelink] Buffer size before send: " << bytesToSend << "\n";
+
+    // Send on the audio data channel (frontend must subscribe to audio_stream)
+    corelink::core::network::channel_id_type sendChannel = audioSenderDataChannelId;
+
+    std::cout << "[Corelink] Sending audio on audio data channel: " << sendChannel << "\n";
+
+    client.send_data(
+        sendChannel,
+        std::move(buffer),
+        std::move(headers)
+    );
+
+
+    std::cout << "[Corelink] Sent prerecorded audio (" << bytesToSend << " bytes) on channel " << sendChannel << "\n";
+// ...existing code...
 }

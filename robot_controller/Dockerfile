@@ -106,3 +106,5 @@ ENV LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
 
 # setup package for all interfaces (.msg files and .srv files)
 RUN mkdir -p /robot/robot_controller
+RUN mkdir -p /app/audio
+COPY audio/test_message.webm /app/audio/test_message.webm

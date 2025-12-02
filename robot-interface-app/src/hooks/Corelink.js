@@ -94,7 +94,14 @@ const useCorelink = ({
 
         myReceiverID.current = response.streamID;
         console.log('createReceiver:', response.streamList);
+        function normalized(s) {
+          return (s || '').toString().replace(/[\[\]'\n\s]/g, '').toLowerCase();
+        }
         for (const stream of response.streamList) {
+          // -          const cleaned = normalized(stream.type);
+          // -  const isAudioType = cleaned === normalized(audio_sender_type) || cleaned === 'audiostream' || cleaned.includes('audio');
+          const cleaned = normalized(stream.type);
+
           console.log('[INIT] Processing stream:', {
             streamID: stream.streamID,
             streamType: stream.type,
@@ -130,7 +137,14 @@ const useCorelink = ({
             streamTypeMatches(stream.type, video_sender_type) ||
             (typeof stream.type === 'string' &&
               stream.type.includes('browser-video'));
-          const isAudioType = streamTypeMatches(stream.type, audio_sender_type);
+          // -           const isAudioType = streamTypeMatches(stream.type, audio_sender_type);
+          // -          const isAudioType = streamTypeMatches(stream.type, audio_sender_type) ||
+          // -            streamTypeMatches(stream.type, 'audio_stream');
+          const isAudioType =
+            streamTypeMatches(stream.type, audio_sender_type) ||
+            streamTypeMatches(stream.type, 'audio_stream') ||
+            cleaned === normalized(audio_sender_type) ||
+            cleaned.includes('audio');
           const isRobotControlType = streamTypeMatches(
             stream.type,
             robot_control_type
@@ -158,8 +172,8 @@ const useCorelink = ({
             reason: shouldProcess
               ? 'Matched type and user filter'
               : isVideoType || isAudioType || isRobotControlType
-              ? 'Type matched but user filter blocked'
-              : 'Type did not match',
+                ? 'Type matched but user filter blocked'
+                : 'Type did not match',
           });
 
           if (shouldProcess && stream.streamID) {
@@ -226,6 +240,17 @@ const useCorelink = ({
           }
         }
         // setReceiverIDs(response.streamList);
+        try {
+          console.log('[INIT] Attempting to subscribe to audio_stream...');
+          const audioStreamSubscribe = {
+            stream_type: ['audio_stream'],
+            workspace: workspace,
+          };
+          const audioSubResult = await corelink.subscribe(audioStreamSubscribe);
+          console.log('[INIT] Audio subscription result:', audioSubResult);
+        } catch (e) {
+          console.error('[INIT] Error subscribing to audio_stream:', e && (e.message || e));
+        }
       } catch (e) {
         console.log(e);
       }
@@ -460,6 +485,26 @@ const useCorelink = ({
         });
 
         corelink.on('data', (streamID, data, header) => {
+          console.log('=== DATA EVENT FIRED ===', { streamID, byteLength: data?.byteLength, header });
+          console.log('Header keys:', header ? Object.keys(header) : 'no header');
+
+          // explicit audio handler for debug/playback
+          if (header && header.type === 'audio') {
+            console.log('[DEBUG] Audio header detected:', header);
+            console.log('[DEBUG] Audio byteLength:', data?.byteLength);
+
+            if (data && data.byteLength > 0) {
+              const audioBlob = new Blob([data], { type: header['content-type'] || 'audio/webm' });
+              const audioUrl = URL.createObjectURL(audioBlob);
+              const audio = new Audio(audioUrl);
+              audio.onended = () => { console.log('[DEBUG] Audio finished'); URL.revokeObjectURL(audioUrl); };
+              audio.onerror = (e) => { console.error('[DEBUG] Audio play error:', e); URL.revokeObjectURL(audioUrl); };
+              audio.play().catch(err => console.error('[DEBUG] play() error (autoplay?):', err));
+            } else {
+              console.warn('[DEBUG] Received audio header but payload is empty');
+            }
+            return;
+          }
           // Log ALL data received for debugging
           console.log('=== DATA EVENT FIRED ===');
           console.log('StreamID:', streamID);
@@ -469,7 +514,37 @@ const useCorelink = ({
             'Header keys:',
             header ? Object.keys(header) : 'no header'
           );
-
+          //Add audio handling
+          if (header && header.type === 'audio' && header['content-type'] === 'audio/webm') {
+            console.log('Audio received:', data.byteLength, 'bytes');
+            const audioBlob = new Blob([data], { type: 'audio/webm' });
+            const audioUrl = URL.createObjectURL(audioBlob);
+            const audio = new Audio(audioUrl);
+            audio.onended = () => {
+              console.log('Audio finished');
+              URL.revokeObjectURL(audioUrl);
+            };
+            audio.onerror = (e) => {
+              console.error('Error playing audio:', e);
+              URL.revokeObjectURL(audioUrl);
+            };
+            audio.play().catch(err => {
+              console.error('Couldn play audio:', err);
+            });
+            return; // Don't process as dashboard audio
+          }
+          //end audio handling
+          //robot audio
+          // if (header.type === 'audio' && header['content-type'] === 'audio/webm') {
+          //   console.log('Robot audio received:', data.byteLength, 'bytes');
+          //   const audioBlob = new Blob([data], { type: 'audio/webm' });
+          //   const audioUrl = URL.createObjectURL(audioBlob);
+          //   const audio = new Audio(audioUrl);
+          //   audio.onended = () => URL.revokeObjectURL(audioUrl);
+          //   audio.play().catch(err => console.error('Failed to play robot audio:', err));
+          //   return;
+          // }
+          //end robot audio
           if (header.type === 'video') {
             const index = videoStreamListRef.current.findIndex(
               (x) => x.streamID === streamID
@@ -588,9 +663,14 @@ const useCorelink = ({
   ]);
 
   function arrayBufferToBase64(buffer) {
+    const CHUNK_SIZE = 0x8000; // 32KB
     const bytes = new Uint8Array(buffer);
-    const binaryString = String.fromCharCode.apply(null, bytes);
-    return 'data:image/webp;base64,' + btoa(binaryString);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += CHUNK_SIZE) {
+      const chunk = bytes.subarray(i, i + CHUNK_SIZE);
+      binary += String.fromCharCode.apply(null, chunk);
+    }
+    return 'data:image/webp;base64,' + btoa(binary);
   }
 
   const unloadCorelink = useUnloadCorelink(workspace);

@@ -50,6 +50,11 @@ public:
     void stopVideoStreaming();
     void sendVideoFrame(const cv::Mat& frame);
 
+    void createAudioSender();
+    void playPrerecordedAudio(const std::string& audioFilePath);
+    // bool isAudioSenderRead() const;
+    
+
 private:
 
     corelink::client::corelink_classic_client client;
@@ -80,6 +85,10 @@ private:
     std::thread videoStreamThread;
     std::atomic<bool> videoStreamRunning;
     cv::VideoCapture videoCap;
+
+     corelink::core::network::channel_id_type audioSenderChannelId{0};
+    corelink::core::network::channel_id_type audioSenderDataChannelId{0};
+    std::string audioStreamType = "audio_stream";
 };
 
 
