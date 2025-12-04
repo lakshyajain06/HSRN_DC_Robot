@@ -8,6 +8,11 @@ RosInterface::RosInterface() : Node("create3_controller", rclcpp::NodeOptions().
     std::cout << "Setting up video sender..." << std::endl;
     corelink_.createVideoSender();
 
+    std::cout << "Setting up audio sender..." << std::endl;
+    corelink_.createAudioSender();
+    
+    // Audio will start automatically when channel is ready (in createAudioSender callback)
+    std::cout << "[DEBUG] Audio sender creation requested. Streaming will start when channel is ready." << std::endl;
 
     navPublisher_ = this->create_publisher<geometry_msgs::msg::Twist>("/cmd_vel", 10);
     motorPublisher_ = this->create_publisher<robot_controller_interfaces::msg::ServoPoses>("/motor_data", 10);
@@ -20,6 +25,7 @@ RosInterface::RosInterface() : Node("create3_controller", rclcpp::NodeOptions().
 
 RosInterface::~RosInterface()
 {
+    corelink_.stopAudioStreaming();
     corelink_.disconnectControlChannel();
 }
 

@@ -8,6 +8,7 @@ export const MEETING_WORKSPACES = [
 export const AUDIO_TYPE = 'browser-audio';
 export const VIDEO_TYPE = 'browser-video';
 export const ROBOT_CONTROL_TYPE = 'robot-control';
+export const ROBOT_AUDIO_TYPE = 'robot-audio';
 
 export const VIDEO_W = 400;
 export const VIDEO_H = 300;

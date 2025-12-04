@@ -3,7 +3,7 @@
 
 // constructor for the CorelinkInterface class
 CorelinkInterface::CorelinkInterface() 
-    : heartbeatRunning(false), heartbeatCounter(0) {}
+    : heartbeatRunning(false), heartbeatCounter(0), audioStreamRunning(false) {}
 
 void CorelinkInterface::setRosInterfacePointer(RosInterface* ptr)
 {
@@ -483,5 +483,154 @@ void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
         );
     } else {
         std::cerr << " Video Stream: Failed to encode frame #" << frameCount << " as WebP" << std::endl;
+    }
+}
+
+void CorelinkInterface::createAudioSender()
+{
+    std::cout << "[DEBUG] Creating audio sender channel..." << std::endl;
+    
+    auto create_audio_sender_request = std::make_shared<
+            corelink::client::request_response::requests::modify_sender_stream_request>(
+            corelink::core::network::constants::protocols::udp
+    );
+
+    create_audio_sender_request->alert = true;
+    create_audio_sender_request->echo = true;
+    create_audio_sender_request->workspace = workspace;
+    create_audio_sender_request->stream_type = "['" + audioStreamType + "']\n";
+
+    create_audio_sender_request->on_error = [](
+            corelink::core::network::channel_id_type channel_id,
+            corelink::in<std::string> err)
+    {
+        std::cerr << "[ERROR] Error while sending audio data on channel ID: " << channel_id << " Error: " << err << "\n";
+    };
+
+    create_audio_sender_request->on_init = [this](corelink::core::network::channel_id_type dataChannelId)
+    {
+        audioSenderChannelId = dataChannelId;
+        std::cout << "[DEBUG] Audio sender channel ID " << audioSenderChannelId << " is set up.\n";
+        
+        // NOW start audio streaming - channel is ready!
+        std::cout << "[DEBUG] Audio channel ready, starting audio streaming..." << std::endl;
+        startAudioStreaming();
+    };
+
+    client.request(
+            controlChannelId,
+            corelink::client::corelink_functions::create_sender,
+            create_audio_sender_request,
+            [this](corelink::core::network::channel_id_type controlChannelId,
+               corelink::in<std::string> msg,
+               corelink::in<std::shared_ptr<corelink::client::request_response::responses::corelink_server_response_base>> response)
+            {
+                std::cout << "[DEBUG] Create audio sender request completed!\n";
+            }
+    );
+}
+
+void CorelinkInterface::startAudioStreaming(const std::string& audioDevice)
+{
+    std::cout << "[DEBUG] startAudioStreaming() called" << std::endl;
+    
+    if (audioStreamRunning.load()) {
+        std::cout << "[DEBUG] Audio streaming already running, skipping\n";
+        return;
+    }
+
+    std::cout << "[DEBUG] Audio sender channel ID: " << audioSenderChannelId << std::endl;
+    
+    if (audioSenderChannelId == 0) {
+        std::cerr << "[ERROR] Audio sender channel not initialized! Cannot start streaming." << std::endl;
+        return;
+    }
+
+    std::cout << "[DEBUG] Initializing TCP audio capture..." << std::endl;
+
+    // Use TCP audio capture instead of ALSA
+    // audioDevice parameter is now host:port format (e.g., "host.docker.internal:8081")
+    std::string host = "host.docker.internal";
+    unsigned int port = 8081;
+    
+    // Parse audioDevice if it contains host:port
+    size_t colonPos = audioDevice.find(':');
+    if (colonPos != std::string::npos) {
+        host = audioDevice.substr(0, colonPos);
+        port = std::stoi(audioDevice.substr(colonPos + 1));
+    }
+
+    // Initialize TCP audio capture (48kHz, mono)
+    if (!audioCapture_.init(host, port, 48000, 1)) {
+        std::cerr << "Failed to initialize TCP audio capture\n";
+        std::cerr << "Make sure ffmpeg is running on macOS host:\n";
+        std::cerr << "  ffmpeg -f avfoundation -i \":0\" -f s16le -ar 48000 -ac 1 tcp://0.0.0.0:8081?listen=1\n";
+        return;
+    }
+
+    // Initialize Opus encoder (48kHz, mono, VOIP application)
+    if (!audioEncoder_.init(48000, 1, OPUS_APPLICATION_VOIP)) {
+        std::cerr << "Failed to initialize audio encoder\n";
+        return;
+    }
+
+    audioStreamRunning.store(true);
+
+    // Start audio capture with callback
+    audioCapture_.start([this](const std::vector<int16_t>& pcmData) {
+        if (audioStreamRunning.load()) {
+            sendAudioData(pcmData);
+        }
+    });
+
+    std::cout << "Audio streaming started\n";
+}
+
+void CorelinkInterface::stopAudioStreaming()
+{
+    if (!audioStreamRunning.load()) {
+        return;
+    }
+
+    audioStreamRunning.store(false);
+    audioCapture_.stop();
+
+    std::cout << "Audio streaming stopped\n";
+}
+
+void CorelinkInterface::sendAudioData(const std::vector<int16_t>& pcmData)
+{
+    static int packetCount = 0;
+    packetCount++;
+
+    if (packetCount == 1) {
+        std::cout << "[DEBUG] sendAudioData() called for first packet" << std::endl;
+        std::cout << "[DEBUG] Channel ID: " << audioSenderChannelId << std::endl;
+    }
+
+    // Encode PCM to Opus
+    std::vector<uint8_t> encodedData;
+    int encodedBytes = audioEncoder_.encode(pcmData, encodedData);
+
+    if (encodedBytes > 0) {
+        corelink::utils::json headers;
+        headers.append("content-type", std::string("audio/opus"));
+        headers.append("type", std::string("audio"));
+        headers.append("sample-rate", 48000);
+        headers.append("channels", 1);
+
+        if (packetCount <= 3 || packetCount % 50 == 0) {  // Log first 3 and every 50th packet
+            std::cout << "🔊 Audio Stream: Packet #" << packetCount 
+                      << " sent - Encoded size: " << encodedBytes 
+                      << " bytes, Channel: " << audioSenderChannelId << std::endl;
+        }
+
+        client.send_data(
+            audioSenderChannelId,
+            std::move(encodedData),
+            std::move(headers)
+        );
+    } else {
+        std::cerr << "🔊 Audio Stream: Failed to encode audio packet #" << packetCount << std::endl;
     }
 }

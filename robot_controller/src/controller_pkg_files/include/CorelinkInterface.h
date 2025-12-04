@@ -11,6 +11,8 @@
 #include <atomic>
 #include <string>
 #include <opencv2/opencv.hpp>
+#include "AudioCaptureTCP.h"
+#include "AudioEncoder.h"
 
 
 template<typename t> using in = corelink::in<t>;
@@ -50,6 +52,11 @@ public:
     void stopVideoStreaming();
     void sendVideoFrame(const cv::Mat& frame);
 
+    void createAudioSender();
+    void startAudioStreaming(const std::string& audioDevice = "default");
+    void stopAudioStreaming();
+    void sendAudioData(const std::vector<int16_t>& pcmData);
+
 private:
 
     corelink::client::corelink_classic_client client;
@@ -80,6 +87,13 @@ private:
     std::thread videoStreamThread;
     std::atomic<bool> videoStreamRunning;
     cv::VideoCapture videoCap;
+    
+    // Audio Streaming
+    corelink::core::network::channel_id_type audioSenderChannelId;
+    std::string audioStreamType = "robot-audio";
+    AudioCaptureTCP audioCapture_;
+    AudioEncoder audioEncoder_;
+    std::atomic<bool> audioStreamRunning;
 };
 
 

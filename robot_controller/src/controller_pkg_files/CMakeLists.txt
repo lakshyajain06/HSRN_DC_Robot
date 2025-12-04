@@ -31,6 +31,8 @@ add_executable( corelink-controller
   src/RosInterface.cpp 
   src/CameraNode.cpp
   src/CommonCamFunc.cpp
+  src/AudioCaptureTCP.cpp
+  src/AudioEncoder.cpp
 )
 
 add_executable(motor-controller src/Motor.cpp src/MotorController.cpp src/SerialMotorCommunicator.cpp)
@@ -77,6 +79,7 @@ target_link_libraries(corelink-controller
     libssl.so 
     libcrypto.so
     ${OpenCV_LIBS}
+    opus
 )
 
 set_target_properties(corelink-controller PROPERTIES

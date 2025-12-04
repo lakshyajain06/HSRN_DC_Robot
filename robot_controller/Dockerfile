@@ -50,6 +50,14 @@ RUN apt-get update && \
         libatlas-base-dev \
         && rm -rf /var/lib/apt/lists/*
 
+# Install Opus codec for audio encoding/decoding
+RUN apt-get update && \
+    apt-get install -y \
+        libopus-dev \
+        opus-tools \
+        && rm -rf /var/lib/apt/lists/*
+
+
 # Verify OpenCV installation
 RUN pkg-config --modversion opencv4 && \
     pkg-config --cflags opencv4 && \
