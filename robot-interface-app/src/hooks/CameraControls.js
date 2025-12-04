@@ -37,7 +37,7 @@ const useCamControls = () => {
                 if (!(prevInput.current.x === 0 && input.current.x === 0 && prevInput.current.y === 0 && input.current.y === 0)) {
                     prevInput.current.x = input.current.x;
                     prevInput.current.y = input.current.y;
-                    console.log("Sending: ", input.current.x, " ",input.current.y);
+                    console.log("Sending Cam: ", input.current.x, " ",input.current.y);
                     corelink.send(controlSenderID, str2ab(JSON.stringify({ controlType: "cam" , x: input.current.x, y: input.current.y })), { type: 'robot-control' });
                     input.current.x = 0;
                     input.current.y = 0;
