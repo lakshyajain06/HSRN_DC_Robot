@@ -72,5 +72,5 @@ void RosInterface::thermal_subscribe_callback(sensor_msgs::msg::Image::ConstShar
           encoding2mat_type(msg->encoding),
           const_cast<unsigned char *>(msg->data.data()));
 
-    corelink_.sendThermalFrame(cv_mat);
+    corelink_.sendThermalVideoFrame(cv_mat);
 }

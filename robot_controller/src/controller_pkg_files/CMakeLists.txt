@@ -30,6 +30,7 @@ add_executable( corelink-controller
   src/CorelinkInterface.cpp 
   src/RosInterface.cpp 
   src/CameraNode.cpp
+  src/TempThermalNode.cpp
   src/CommonCamFunc.cpp
 )
 

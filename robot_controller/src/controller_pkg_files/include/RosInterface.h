@@ -23,7 +23,7 @@ public:
     void publishMotorData(uint8_t id, double position);
 
     void camera_subscribe_callback(sensor_msgs::msg::Image::ConstSharedPtr msg);
-    
+    void thermal_subscribe_callback(sensor_msgs::msg::Image::ConstSharedPtr msg);
 
 private:
 
@@ -33,6 +33,7 @@ private:
     rclcpp::Publisher<robot_controller_interfaces::msg::ServoPoses>::SharedPtr motorPublisher_;
 
     rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr cameraSubscriber_;
+    rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr thermalSubscriber_;
 
 };
 
