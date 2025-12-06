@@ -402,7 +402,7 @@ void CorelinkInterface::createThermalSender()
         std::cerr << "Error while sending video data on channel ID: " << channel_id << " Error: " << err << "\n";
     };
 
-    create_video_sender_request->on_init = [this](corelink::core::network::channel_id_type dataChannelId)
+    create_thermal_video_sender_request->on_init = [this](corelink::core::network::channel_id_type dataChannelId)
     {
         thermalSenderChannelId = dataChannelId;
         std::cout << "Thermal video sender channel ID " << thermalSenderChannelId << " is set up.\n";
@@ -491,11 +491,18 @@ void CorelinkInterface::stopVideoStreaming()
     std::cout << "Video streaming stopped\n";
 }
 
-void CorelinkInterface::sendVideoFrame(const cv::Mat& frame,const corelink::core::network::channel_id_type *senderChannelId = nullptr)
+void CorelinkInterface::sendVideoFrame(const cv::Mat& frame, const corelink::core::network::channel_id_type *senderChannelId)
 {
-    static int frameCount = 0;
+    static int videoFrameCount = 0;
+    static int thermalFrameCount = 0;
+    
+    if (senderChannelId == nullptr) senderChannelId = &videoSenderChannelId;
+    
+    bool isThermal = (senderChannelId == &thermalSenderChannelId);
+    int& frameCount = isThermal ? thermalFrameCount : videoFrameCount;
     frameCount++;
-    if (senderChannelId == nullptr) senderChannelId = videoSenderChannelId
+    
+    const char* cameraType = isThermal ? "Thermal Camera" : "Normal Camera";
     
     cv::Mat resizedFrame;
     cv::resize(frame, resizedFrame, cv::Size(400, 300)); // VIDEO_W x VIDEO_H
@@ -512,7 +519,7 @@ void CorelinkInterface::sendVideoFrame(const cv::Mat& frame,const corelink::core
         headers.append("content-type", std::string("image/webp"));
         headers.append("type", std::string("video"));
         
-        std::cout << " Video Stream: Frame #" << frameCount 
+        std::cout << "[" << cameraType << "] Video Stream: Frame #" << frameCount 
                   << " sent to frontend - Size: " << data.size() 
                   << " bytes, Channel: " << *senderChannelId << std::endl;
         
@@ -521,20 +528,17 @@ void CorelinkInterface::sendVideoFrame(const cv::Mat& frame,const corelink::core
             std::move(data),
             std::move(headers)
         );
-        return
+        return;
       }
 
-    switch(senderChannelId){
-      case(thermalSenderChannelId):
-        std::cerr << " Video Stream: Failed to encode frame #" << frameCount << " as WebP" << std::endl;
-        break;
-      default:
-        std::cerr << " Video Stream: Failed to encode frame #" << frameCount << " as WebP" << std::endl;
-        break;
+    if (isThermal) {
+        std::cerr << "[Thermal Camera] Video Stream: Failed to encode frame #" << frameCount << " as WebP" << std::endl;
+    } else {
+        std::cerr << "[Normal Camera] Video Stream: Failed to encode frame #" << frameCount << " as WebP" << std::endl;
     }
 }
 
 void CorelinkInterface::sendThermalVideoFrame(const cv::Mat& frame)
 {
-  sendVideoFrame(Mat,thermalSenderChannelId)
+  sendVideoFrame(frame, &thermalSenderChannelId);
 }

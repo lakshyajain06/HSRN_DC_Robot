@@ -49,8 +49,8 @@ public:
     void createThermalSender();
     void startVideoStreaming(const std::string& streamUrl = "tcp://host.docker.internal:8080");
     void stopVideoStreaming();
-    void sendVideoFrame(const cv::Mat& frame);
-    void sendThermalVideoFrame(const cv:Mat& frame);
+    void sendVideoFrame(const cv::Mat& frame, const corelink::core::network::channel_id_type *senderChannelId = nullptr);
+    void sendThermalVideoFrame(const cv::Mat& frame);
 
 private:
 
