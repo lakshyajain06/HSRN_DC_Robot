@@ -46,9 +46,11 @@ public:
     void sendHeartbeat();
 
     void createVideoSender();
+    void createThermalSender();
     void startVideoStreaming(const std::string& streamUrl = "tcp://host.docker.internal:8080");
     void stopVideoStreaming();
     void sendVideoFrame(const cv::Mat& frame);
+    void sendThermalVideoFrame(const cv:Mat& frame);
 
 private:
 
@@ -80,6 +82,10 @@ private:
     std::thread videoStreamThread;
     std::atomic<bool> videoStreamRunning;
     cv::VideoCapture videoCap;
+
+    // Thermal Vidoe Stream
+    corelink::core::network::channel_id_type thermalSenderChannelId;
+    std::string thermalStreamType = "browser-thermal-video";  
 };
 
 
