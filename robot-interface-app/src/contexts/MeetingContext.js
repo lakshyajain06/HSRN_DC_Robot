@@ -8,8 +8,10 @@ export const MeetingProvider = ({ children }) => {
   const [videoSenderID, setVideoSenderID] = useState(null);
   const [audioSenderID, setAudioSenderID] = useState(null);
   const [controlSenderID, setControlSenderID] = useState(null);
+  const [thermalVideoSenderID, setThermalVideoSenderID] = useState(null);
   const [videoStreamList, setVideoStreamList] = useState([]);
   const [audioStreamList, setAudioStreamList] = useState([]);
+  const [thermalVideoStreamList, setThermalVideoStreamList] = useState([]);
   const [initAV, setInitAV] = useState(false);
 
   return (
@@ -18,8 +20,10 @@ export const MeetingProvider = ({ children }) => {
         videoSenderID, setVideoSenderID,
         audioSenderID, setAudioSenderID,
         controlSenderID, setControlSenderID,
+        thermalVideoSenderID, setThermalVideoSenderID,
         videoStreamList, setVideoStreamList,
         audioStreamList, setAudioStreamList,
+        thermalVideoStreamList, setThermalVideoStreamList,
         initAV, setInitAV,
       }}>
       {children}
