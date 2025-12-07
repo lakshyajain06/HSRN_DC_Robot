@@ -8,6 +8,7 @@ import {
   AUDIO_TYPE,
   VIDEO_TYPE,
   ROBOT_CONTROL_TYPE,
+  THERMAL_VIDEO_TYPE,
   VIDEO_W,
   VIDEO_H,
 } from '../constants/corelink_const';
@@ -34,24 +35,48 @@ const useCorelink = ({
     setVideoStreamList,
     audioStreamList,
     setAudioStreamList,
+    thermalVideoStreamList,
+    setThermalVideoStreamList,
   } = useMeeting();
 
   const { setNameCanvasB } = useCanvas();
 
   const videoStreamListRef = useRef(videoStreamList);
   const audioStreamListRef = useRef(audioStreamList);
+  const thermalVideoStreamListRef = useRef(thermalVideoStreamList);
   const startedInit = useRef(false);
 
   useEffect(() => {
     videoStreamListRef.current = videoStreamList;
     audioStreamListRef.current = audioStreamList;
-  }, [videoStreamList, audioStreamList]);
+    thermalVideoStreamListRef.current = thermalVideoStreamList;
+  }, [videoStreamList, audioStreamList, thermalVideoStreamList]);
 
-  const myReceiverID = useRef(null);
 
   const audio_sender_type = `${AUDIO_TYPE}`;
   const video_sender_type = `${VIDEO_TYPE}`;
+  const thermal_video_sender_type = `${THERMAL_VIDEO_TYPE}`;
   const robot_control_type = `${ROBOT_CONTROL_TYPE}`;
+
+  // Helper function to match stream types (handles format variations)
+  const streamTypeMatches = (receivedType, expectedType) => {
+    if (!receivedType) return false;
+    const receivedStr = String(receivedType);
+    const expectedStr = String(expectedType);
+
+    if (receivedStr === expectedStr) return true;
+    if (receivedStr.includes(expectedStr)) return true;
+
+    const cleanedReceived = receivedStr
+      .replace(/[\[\]'\n]/g, '')
+      .trim();
+    const cleanedExpected = expectedStr
+      .replace(/[\[\]'\n]/g, '')
+      .trim();
+    if (cleanedReceived === cleanedExpected) return true;
+
+    return false;
+  };
 
   useEffect(() => {
     const initCorelinkStreams = async () => {
@@ -92,85 +117,35 @@ const useCorelink = ({
           subscribe: false,
         });
 
-        myReceiverID.current = response.streamID;
         console.log('createReceiver:', response.streamList);
         for (const stream of response.streamList) {
-          console.log('[INIT] Processing stream:', {
-            streamID: stream.streamID,
-            streamType: stream.type,
-            streamTypeType: typeof stream.type,
-            streamUser: stream.user,
-            frontendUser: user,
-            expectedVideoType: video_sender_type,
-            expectedAudioType: audio_sender_type,
-            expectedRobotControlType: robot_control_type,
-          });
-
-          // Handle format variations in stream type
-          const streamTypeMatches = (receivedType, expectedType) => {
-            if (!receivedType) return false;
-            const receivedStr = String(receivedType);
-            const expectedStr = String(expectedType);
-
-            if (receivedStr === expectedStr) return true;
-            if (receivedStr.includes(expectedStr)) return true;
-
-            const cleanedReceived = receivedStr
-              .replace(/[\[\]'\n]/g, '')
-              .trim();
-            const cleanedExpected = expectedStr
-              .replace(/[\[\]'\n]/g, '')
-              .trim();
-            if (cleanedReceived === cleanedExpected) return true;
-
-            return false;
-          };
 
           const isVideoType =
             streamTypeMatches(stream.type, video_sender_type) ||
             (typeof stream.type === 'string' &&
-              stream.type.includes('browser-video'));
+              stream.type.includes('browser-video') &&
+              !stream.type.includes('thermal'));
+          const isThermalVideoType =
+            streamTypeMatches(stream.type, thermal_video_sender_type) ||
+            (typeof stream.type === 'string' &&
+              stream.type.includes('browser-thermal-video'));
           const isAudioType = streamTypeMatches(stream.type, audio_sender_type);
           const isRobotControlType = streamTypeMatches(
             stream.type,
             robot_control_type
           );
 
-          console.log('[INIT] Stream type matching results:', {
-            streamID: stream.streamID,
-            isVideoType: isVideoType,
-            isAudioType: isAudioType,
-            isRobotControlType: isRobotControlType,
-            userMatch: stream.user !== user,
-          });
-
           // Allow robot streams (Testuser) OR different users
           const isRobotStream =
             stream.user === 'Testuser' || stream.user === 'RobotController';
           const shouldProcess =
-            (isVideoType || isAudioType || isRobotControlType) &&
+            (isVideoType || isThermalVideoType || isAudioType || isRobotControlType) &&
             (stream.user !== user || isRobotStream);
-
-          console.log('[INIT] Should process stream:', {
-            streamID: stream.streamID,
-            shouldProcess: shouldProcess,
-            isRobotStream: isRobotStream,
-            reason: shouldProcess
-              ? 'Matched type and user filter'
-              : isVideoType || isAudioType || isRobotControlType
-              ? 'Type matched but user filter blocked'
-              : 'Type did not match',
-          });
 
           if (shouldProcess && stream.streamID) {
             try {
               if (isVideoType) {
-                console.log(
-                  '📹 [INIT] Subscribing to initial video stream:',
-                  stream.streamID,
-                  'type:',
-                  stream.type
-                );
+                console.log('[INIT] Subscribing to video stream:', stream.streamID);
                 await corelink.subscribe({ streamIDs: [stream.streamID] });
                 const newStream = {
                   streamID: stream.streamID,
@@ -180,13 +155,18 @@ const useCorelink = ({
                   apps: stream.apps || [],
                 };
                 setVideoStreamList((prev) => {
-                  console.log('Current videoStreamList:', prev);
-                  console.log('Adding new stream:', newStream);
+                  // Check if stream already exists to avoid duplicates
+                  const exists = prev.some(s => s.streamID === stream.streamID);
+                  if (exists) {
+                    console.log('[INIT] Video stream already exists, skipping:', stream.streamID);
+                    return prev;
+                  }
+                  console.log('[INIT] Adding video stream to list:', newStream);
                   return [...prev, newStream];
                 });
-              } else if (isAudioType) {
+              } else if (isThermalVideoType) {
                 console.log(
-                  '🔊 [INIT] Subscribing to initial audio stream:',
+                  '[INIT] Subscribing to initial thermal video stream:',
                   stream.streamID,
                   'type:',
                   stream.type
@@ -199,8 +179,29 @@ const useCorelink = ({
                   user: stream.user || '',
                   apps: stream.apps || [],
                 };
+                setThermalVideoStreamList((prev) => {
+                  // Check if stream already exists to avoid duplicates
+                  const exists = prev.some(s => s.streamID === stream.streamID);
+                  if (exists) {
+                    return prev;
+                  }
+                  return [...prev, newStream];
+                });
+              } else if (isAudioType) {
+                await corelink.subscribe({ streamIDs: [stream.streamID] });
+                const newStream = {
+                  streamID: stream.streamID,
+                  type: stream.type,
+                  meta: stream.meta || '',
+                  user: stream.user || '',
+                  apps: stream.apps || [],
+                };
                 setAudioStreamList((prev) => {
-                  console.log('Added initial audio stream:', newStream);
+                  // Check if stream already exists to avoid duplicates
+                  const exists = prev.some(s => s.streamID === stream.streamID);
+                  if (exists) {
+                    return prev;
+                  }
                   return [...prev, newStream];
                 });
               } else if (isRobotControlType) {
@@ -225,7 +226,6 @@ const useCorelink = ({
             }
           }
         }
-        // setReceiverIDs(response.streamList);
       } catch (e) {
         console.log(e);
       }
@@ -234,38 +234,6 @@ const useCorelink = ({
     const initCorelinkData = async () => {
       initCorelinkStreams().then(() => {
         corelink.on('receiver', async (data) => {
-          console.log('===RECEIVER EVENT===', data);
-
-          console.log('🔍 [RECEIVER] Processing receiver event:', {
-            streamID: data.streamID,
-            streamType: data.type,
-            streamTypeType: typeof data.type,
-            streamUser: data.user,
-            frontendUser: user,
-            expectedVideoType: video_sender_type,
-            expectedAudioType: audio_sender_type,
-            expectedRobotControlType: robot_control_type,
-          });
-
-          const streamTypeMatches = (receivedType, expectedType) => {
-            if (!receivedType) return false;
-            const receivedStr = String(receivedType);
-            const expectedStr = String(expectedType);
-
-            if (receivedStr === expectedStr) return true;
-
-            if (receivedStr.includes(expectedStr)) return true;
-
-            const cleanedReceived = receivedStr
-              .replace(/[\[\]'\n]/g, '')
-              .trim();
-            const cleanedExpected = expectedStr
-              .replace(/[\[\]'\n]/g, '')
-              .trim();
-            if (cleanedReceived === cleanedExpected) return true;
-
-            return false;
-          };
 
           const isRobotControl = streamTypeMatches(
             data.type,
@@ -274,7 +242,12 @@ const useCorelink = ({
           const isVideo =
             streamTypeMatches(data.type, video_sender_type) ||
             (typeof data.type === 'string' &&
-              data.type.includes('browser-video'));
+              data.type.includes('browser-video') &&
+              !data.type.includes('thermal'));
+          const isThermalVideo =
+            streamTypeMatches(data.type, thermal_video_sender_type) ||
+            (typeof data.type === 'string' &&
+              data.type.includes('browser-thermal-video'));
           const isAudio = streamTypeMatches(data.type, audio_sender_type);
 
           // Diagnostic logging
@@ -282,16 +255,22 @@ const useCorelink = ({
             streamID: data.streamID,
             receivedType: data.type,
             isVideo: isVideo,
+            isThermalVideo: isThermalVideo,
             isAudio: isAudio,
             isRobotControl: isRobotControl,
             streamUser: data.user,
             frontendUser: user,
           });
 
-          if (data.streamID && (isVideo || isAudio || isRobotControl)) {
+          if (data.streamID && (isVideo || isThermalVideo || isAudio || isRobotControl)) {
             let existingStream = videoStreamListRef.current.find(
               (stream) => stream.streamID === data.streamID
             );
+            if (!existingStream) {
+              existingStream = thermalVideoStreamListRef.current.find(
+                (stream) => stream.streamID === data.streamID
+              );
+            }
             if (!existingStream) {
               existingStream = audioStreamListRef.current.find(
                 (stream) => stream.streamID === data.streamID
@@ -305,15 +284,32 @@ const useCorelink = ({
             ) {
               try {
                 if (isVideo) {
+                  await corelink.subscribe({ streamIDs: [data.streamID] });
+                  const newStream = {
+                    streamID: data.streamID,
+                    type: data.type,
+                    meta: data.meta || '',
+                    user: data.user || '',
+                    apps: data.apps || [],
+                  };
+                  setVideoStreamList((prev) => {
+                    // Check if stream already exists to avoid duplicates
+                    const exists = prev.some(s => s.streamID === data.streamID);
+                    if (exists) {
+                      return prev;
+                    }
+                    return [...prev, newStream];
+                  });
+                } else if (isThermalVideo) {
                   console.log(
-                    '📹 [RECEIVER] Subscribing to video stream:',
+                    '[RECEIVER] Subscribing to thermal video stream:',
                     data.streamID,
                     'type:',
                     data.type
                   );
                   await corelink.subscribe({ streamIDs: [data.streamID] });
                   console.log(
-                    '[RECEIVER] Successfully subscribed to video stream:',
+                    '[RECEIVER] Successfully subscribed to thermal video stream:',
                     data.streamID
                   );
                   const newStream = {
@@ -323,20 +319,19 @@ const useCorelink = ({
                     user: data.user || '',
                     apps: data.apps || [],
                   };
-                  setVideoStreamList((prev) => {
-                    console.log(
-                      '[RECEIVER] Adding new video stream:',
-                      newStream
-                    );
-                    return [...prev, newStream];
+                  setThermalVideoStreamList((prev) => {
+                    // Check if stream already exists to avoid duplicates
+                    const exists = prev.some(s => s.streamID === data.streamID);
+                    if (exists) {
+                      console.log('[RECEIVER] Thermal video stream already exists, skipping:', data.streamID);
+                      return prev;
+                    }
+                    console.log('[RECEIVER] Adding thermal video stream to list:', newStream);
+                    const updated = [...prev, newStream];
+                    console.log('[RECEIVER] Updated thermalVideoStreamList length:', updated.length);
+                    return updated;
                   });
                 } else if (isAudio) {
-                  console.log(
-                    '[RECEIVER] Subscribing to audio stream:',
-                    data.streamID,
-                    'type:',
-                    data.type
-                  );
                   await corelink.subscribe({ streamIDs: [data.streamID] });
                   const newStream = {
                     streamID: data.streamID,
@@ -346,10 +341,11 @@ const useCorelink = ({
                     apps: data.apps || [],
                   };
                   setAudioStreamList((prev) => {
-                    console.log(
-                      ' [RECEIVER] Adding new audio stream:',
-                      newStream
-                    );
+                    // Check if stream already exists to avoid duplicates
+                    const exists = prev.some(s => s.streamID === data.streamID);
+                    if (exists) {
+                      return prev;
+                    }
                     return [...prev, newStream];
                   });
                 } else if (isRobotControl) {
@@ -382,104 +378,59 @@ const useCorelink = ({
         });
 
         corelink.on('sender', async (data) => {
-          console.log('===SENDER EVENT===', data);
-
-          // Comprehensive logging for stream type handling
-          console.log('🔍 [SENDER] Processing sender event:', {
-            senderID: data.senderID,
-            streamType: data.type,
-            streamTypeType: typeof data.type,
-            streamUser: data.user,
-            frontendUser: user,
-            expectedRobotControlType: robot_control_type,
-          });
-
-          // Handle format variations in stream type (string, array string, etc.)
-          const streamTypeMatches = (receivedType, expectedType) => {
-            if (!receivedType) return false;
-            const receivedStr = String(receivedType);
-            const expectedStr = String(expectedType);
-
-            // Exact match
-            if (receivedStr === expectedStr) return true;
-
-            // Check if expected type is contained in received type (handles "['robot-control']\n" format)
-            if (receivedStr.includes(expectedStr)) return true;
-
-            // Check if received type without brackets/whitespace matches
-            const cleanedReceived = receivedStr
-              .replace(/[\[\]'\n]/g, '')
-              .trim();
-            const cleanedExpected = expectedStr
-              .replace(/[\[\]'\n]/g, '')
-              .trim();
-            if (cleanedReceived === cleanedExpected) return true;
-
-            return false;
-          };
-
           // Subscribe to robot-control senders from other users
-          // Handle both "robot-control" and "['robot-control']\n" formats
           const isRobotControl = streamTypeMatches(
             data.type,
             robot_control_type
           );
 
-          console.log('[SENDER] Stream type matching results:', {
-            senderID: data.senderID,
-            receivedType: data.type,
-            isRobotControl: isRobotControl,
-            userMatch: data.user !== user,
-            willSubscribe:
-              isRobotControl && data.user !== user && data.senderID,
-          });
-
           if (isRobotControl && data.user !== user) {
-            console.log('Attempting to subscribe to senderID:', data.senderID);
             try {
               await corelink.subscribe({ streamIDs: [data.senderID] });
-              console.log(
-                'Successfully subscribed to robot-control sender:',
-                data.senderID,
-                'from user:',
-                data.user
-              );
             } catch (e) {
               console.error('Error subscribing to robot-control sender:', e);
             }
-          } else {
-            console.log(
-              'Skipping subscription - isRobotControl:',
-              isRobotControl,
-              ', different user:',
-              data.user !== user
-            );
           }
 
           notifyAudio(isStreaming.current);
         });
 
         corelink.on('data', (streamID, data, header) => {
-          // Log ALL data received for debugging
-          console.log('=== DATA EVENT FIRED ===');
-          console.log('StreamID:', streamID);
-          console.log('Header:', header);
-          console.log('Data size:', data.byteLength);
-          console.log(
-            'Header keys:',
-            header ? Object.keys(header) : 'no header'
-          );
 
           if (header.type === 'video') {
-            const index = videoStreamListRef.current.findIndex(
+            // Check both video and thermal video stream lists
+            let index = videoStreamListRef.current.findIndex(
               (x) => x.streamID === streamID
             );
-            const img = new Image();
-            img.src = arrayBufferToBase64(data);
-            img.onload = () => {
-              const ctx = contextListRef.current[index];
-              ctx.drawImage(img, 0, 0, VIDEO_W, VIDEO_H);
-            };
+            let isThermal = false;
+            
+            // If not found in video list, check thermal video list
+            if (index === -1) {
+              const thermalIndex = thermalVideoStreamListRef.current.findIndex(
+                (x) => x.streamID === streamID
+              );
+              if (thermalIndex !== -1) {
+                // Adjust index: thermal streams come after video streams
+                index = videoStreamListRef.current.length + thermalIndex;
+                isThermal = true;
+              }
+            }
+            
+            // Only process if stream was found in either list
+            if (index !== -1) {
+              const img = new Image();
+              img.src = arrayBufferToBase64(data);
+              img.onload = () => {
+                const ctx = contextListRef.current[index];
+                if (ctx) {
+                  ctx.drawImage(img, 0, 0, VIDEO_W, VIDEO_H);
+                } else {
+                  console.warn(`[DATA] Context at index ${index} is undefined for streamID ${streamID} (${isThermal ? 'thermal' : 'video'})`);
+                }
+              };
+            } else {
+              console.warn(`[DATA] StreamID ${streamID} not found in video or thermal video lists`);
+            }
           }
           if (header.type === 'audio') {
             const floatArray = new Float32Array(data);
@@ -490,11 +441,32 @@ const useCorelink = ({
             }
           }
           if (header.type === 'video update' && data.byteLength === 0) {
-            const index = videoStreamListRef.current.findIndex(
+            // Check both video and thermal video stream lists
+            let index = videoStreamListRef.current.findIndex(
               (x) => x.streamID === streamID
             );
-            const user = videoStreamListRef.current[index].user;
-            setNameCanvasB(user, contextListRef.current[index]);
+            let streamList = videoStreamListRef.current;
+            
+            // If not found in video list, check thermal video list
+            if (index === -1) {
+              const thermalIndex = thermalVideoStreamListRef.current.findIndex(
+                (x) => x.streamID === streamID
+              );
+              if (thermalIndex !== -1) {
+                // Adjust index: thermal streams come after video streams
+                index = videoStreamListRef.current.length + thermalIndex;
+                streamList = thermalVideoStreamListRef.current;
+              }
+            }
+            
+            // Only process if stream was found in either list
+            if (index !== -1) {
+              const streamIndex = index < videoStreamListRef.current.length 
+                ? index 
+                : index - videoStreamListRef.current.length;
+              const user = streamList[streamIndex].user;
+              setNameCanvasB(user, contextListRef.current[index]);
+            }
           }
           if (header.type === 'audio update') {
             const index = audioStreamListRef.current.findIndex(
@@ -504,27 +476,6 @@ const useCorelink = ({
             statusRef.textContent = data.byteLength === 0 ? 'Muted' : 'Unmuted';
           }
 
-          // Try to decode all data to see what we're getting
-          console.log('Attempting to decode data...');
-          try {
-            const textDecoder = new TextDecoder('utf-8');
-            const jsonStr = textDecoder.decode(data);
-            console.log('Decoded string:', jsonStr);
-            const jsonData = JSON.parse(jsonStr);
-            console.log('Parsed JSON:', jsonData);
-
-            if (jsonData.type === 'heartbeat') {
-              const timestamp = new Date(
-                jsonData.timestamp
-              ).toLocaleTimeString();
-              console.log(
-                `HEARTBEAT #${jsonData.counter} received at ${timestamp}`
-              );
-            }
-          } catch (e) {
-            console.log('Failed to decode/parse data:', e.message);
-          }
-          console.log('=== END DATA EVENT ===');
         });
 
         corelink.on('stale', (msg) => {
@@ -534,10 +485,20 @@ const useCorelink = ({
             (x) => x.streamID === msg.streamID
           );
           if (index === -1) {
+            index = thermalVideoStreamListRef.current.findIndex(
+              (x) => x.streamID === msg.streamID
+            );
+            if (index !== -1) {
+              type = THERMAL_VIDEO_TYPE;
+            }
+          }
+          if (index === -1) {
             index = audioStreamListRef.current.findIndex(
               (x) => x.streamID === msg.streamID
             );
-            type = AUDIO_TYPE;
+            if (index !== -1) {
+              type = AUDIO_TYPE;
+            }
           }
           if (index === -1) {
             type = null;
@@ -554,12 +515,22 @@ const useCorelink = ({
             setVideoStreamList((prev) =>
               prev.filter((stream) => stream.streamID !== msg.streamID)
             );
-            console.log('Video stream removed: ', msg.streamID);
+          } else if (type === THERMAL_VIDEO_TYPE) {
+            if (canvasListRef.current[index]) {
+              canvasListRef.current[index].width = 0;
+              canvasListRef.current.splice(index, 1);
+              contextListRef.current.splice(index, 1);
+            } else {
+              console.warn(`Canvas at index ${index} is undefined.`);
+            }
+            setThermalVideoStreamList((prev) =>
+              prev.filter((stream) => stream.streamID !== msg.streamID)
+            );
+            console.log('Thermal video stream removed: ', msg.streamID);
           } else if (type === AUDIO_TYPE) {
             setAudioStreamList((prev) =>
               prev.filter((stream) => stream.streamID !== msg.streamID)
             );
-            console.log('Audio stream removed: ', msg.streamID);
           }
         });
       });
@@ -569,6 +540,8 @@ const useCorelink = ({
       !startedInit.current &&
       videoStreamListRef.current &&
       videoStreamListRef.current.length === 0 &&
+      thermalVideoStreamListRef.current &&
+      thermalVideoStreamListRef.current.length === 0 &&
       audioStreamListRef.current &&
       audioStreamListRef.current.length === 0
     ) {
@@ -579,9 +552,10 @@ const useCorelink = ({
   }, [
     setVideoStreamList,
     setAudioStreamList,
+    setThermalVideoStreamList,
     videoStreamListRef,
     audioStreamListRef,
-    myReceiverID,
+    thermalVideoStreamListRef,
     startedInit,
     audioNode,
     setNameCanvasB,
@@ -596,12 +570,10 @@ const useCorelink = ({
   const unloadCorelink = useUnloadCorelink(workspace);
 
   const sendVideo = (buffer) => {
-    // console.log("Sending video buffer: ", buffer);
     corelink.send(videoSenderID, buffer, { type: 'video' });
   };
 
   const sendAudio = (buffer) => {
-    // console.log("Sending audio buffer: ", buffer);
     corelink.send(audioSenderID, buffer, { type: 'audio' });
   };
 
