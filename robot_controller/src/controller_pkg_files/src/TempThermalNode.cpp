@@ -11,13 +11,14 @@ TempThermalNode::TempThermalNode(
       canceled_(false)
 {
 
-  this->declare_parameter("local_cam", true);
-  this->declare_parameter("cam_num", 0);  // Default to device 0 (your single camera)
-  this->declare_parameter("url", "tcp://host.docker.internal:8081");  // Default to port 8081 for thermal
+  // Use thermal-specific parameter names to avoid conflicts with CameraNode
+  this->declare_parameter("thermal_local_cam", true);
+  this->declare_parameter("thermal_cam_num", 0);
+  this->declare_parameter("thermal_url", "tcp://host.docker.internal:8081");
 
-  bool local = this->get_parameter("local_cam").as_bool();
-  int device = this->get_parameter("cam_num").as_int();
-  std::string url = this->get_parameter("url").as_string();
+  bool local = this->get_parameter("thermal_local_cam").as_bool();
+  int device = this->get_parameter("thermal_cam_num").as_int();
+  std::string url = this->get_parameter("thermal_url").as_string();
 
   std::cout << "Thermal Camera Node: local_cam=" << local 
             << ", cam_num=" << device 

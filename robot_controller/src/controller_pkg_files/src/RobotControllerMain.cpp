@@ -13,12 +13,12 @@ int main(int argc, char * argv[])
     rclcpp::executors::SingleThreadedExecutor executor;
 
     // Comment out regular camera for thermal testing
-    // auto camera_node = std::make_shared<CameraNode>();
+    auto camera_node = std::make_shared<CameraNode>();
     auto thermal_camera_node = std::make_shared<TempThermalNode>();
     auto ros_interface_node = std::make_shared<RosInterface>();
 
 
-    // executor.add_node(camera_node);
+    executor.add_node(camera_node);
     executor.add_node(thermal_camera_node);
     executor.add_node(ros_interface_node);
 
