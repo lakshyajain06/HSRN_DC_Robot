@@ -1,7 +1,7 @@
 #include "CorelinkInterface.h"
 #include "RosInterface.h"
 #include "CameraNode.h"
-#include "ThermalCameraNode.h"
+#include "TempThermalNode.h"
 #include <chrono>
 #include <thread>
 #include <cstdlib>
@@ -14,7 +14,7 @@ int main(int argc, char * argv[])
 
     // Comment out regular camera for thermal testing
     // auto camera_node = std::make_shared<CameraNode>();
-    auto thermal_camera_node = std::make_shared<ThermalCameraNode>();
+    auto thermal_camera_node = std::make_shared<TempThermalNode>();
     auto ros_interface_node = std::make_shared<RosInterface>();
 
 

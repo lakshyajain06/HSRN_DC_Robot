@@ -12,14 +12,14 @@
 #include "CommonCamFunc.h"
 
 /// Node which captures images from a thermal camera using OpenCV and publishes them.
-class ThermalCameraNode final : public rclcpp::Node
+class TempThermalNode final : public rclcpp::Node
 {
 public:
-  explicit ThermalCameraNode(
+  explicit TempThermalNode(
     int width = 320,
     int height = 240);
 
-  ~ThermalCameraNode();
+  ~TempThermalNode();
 
 private:
   void loop();

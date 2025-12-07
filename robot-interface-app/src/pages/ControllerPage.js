@@ -39,7 +39,8 @@ function ControllerPageContent ({ connection, updateConnection }) {
   console.log(connection);
 
   const {
-    videoStreamList
+    videoStreamList,
+    thermalVideoStreamList
   } = useMeeting();
 
   // Hooks
@@ -124,12 +125,21 @@ function ControllerPageContent ({ connection, updateConnection }) {
           </React.Fragment>
         </Grid>
 
-        {videoStreamList.length > 0 ?
+        {(videoStreamList.length > 0 || thermalVideoStreamList.length > 0) ?
           <>
             {videoStreamList.map((obj, i) => {
               return (
                 <React.Fragment key={obj.streamID}>
                   {renderMediaComponent(obj.streamID, obj.user, i)}
+                </React.Fragment>
+              );
+            })}
+            {thermalVideoStreamList.map((obj, i) => {
+              // Use videoStreamList.length + i as the index to continue from where video streams ended
+              const index = videoStreamList.length + i;
+              return (
+                <React.Fragment key={obj.streamID}>
+                  {renderMediaComponent(obj.streamID, obj.user, index)}
                 </React.Fragment>
               );
             })}

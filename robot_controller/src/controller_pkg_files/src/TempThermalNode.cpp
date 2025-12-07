@@ -1,10 +1,10 @@
-#include "ThermalCameraNode.h"
+#include "TempThermalNode.h"
 
 #include <sstream>
 #include <stdexcept>
 #include <utility>
 
-ThermalCameraNode::ThermalCameraNode(
+TempThermalNode::TempThermalNode(
     int width,
     int height)
     : Node("Thermal_Cam_Node", rclcpp::NodeOptions().use_intra_process_comms(true)),
@@ -56,10 +56,10 @@ ThermalCameraNode::ThermalCameraNode(
       rclcpp::SensorDataQoS());
 
   // Camera loop thread
-  thread_ = std::thread(std::bind(&ThermalCameraNode::loop, this));
+  thread_ = std::thread(std::bind(&TempThermalNode::loop, this));
 }
 
-ThermalCameraNode::~ThermalCameraNode()
+TempThermalNode::~TempThermalNode()
 {
   canceled_.store(true);
   if (thread_.joinable())
@@ -68,7 +68,7 @@ ThermalCameraNode::~ThermalCameraNode()
   }
 }
 
-void ThermalCameraNode::loop()
+void TempThermalNode::loop()
 {
   while (rclcpp::ok() && !canceled_.load())
   {
