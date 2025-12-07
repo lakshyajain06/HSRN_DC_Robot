@@ -19,6 +19,8 @@ This repository contains the code for the robot controller, which can be run eit
 
 3. [Forward Camera Stream to Port](*forward-camera-stream-to-port)
 
+4. [Thermal Camera Setup](docs/thermal_camera_setup.md)
+
 ---
 
 ## Setup Environment
