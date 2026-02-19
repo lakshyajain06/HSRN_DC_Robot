@@ -2,6 +2,7 @@ import React from 'react';
 import { useEffect } from 'react';
 import corelink from "../corelink.lib"
 import "../styles/App.css"
+import { saveCorelinkCredentials } from '../utils/corelinkUtils';
 
 // MUI Imports
 import Avatar from '@mui/material/Avatar';
@@ -55,9 +56,13 @@ export default function SignInPage({ connection, updateConnection }) {
     }
     try {
       await corelink.connect(credentials, configs);
+      
+      // Store credentials in localStorage for reconnection on page reload (password is encrypted)
+      await saveCorelinkCredentials(credentials, configs);
+      
       let updatedUser = {'user' : data.get('username')}
       updateConnection(updatedUser)
-      navigate("/landing");
+      navigate("/prelanding");
 
     } catch (error) {
       console.log("ERROR caught:", error)

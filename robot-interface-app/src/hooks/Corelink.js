@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import corelink from '../corelink.lib';
 
 import { useMeeting } from '../contexts/MeetingContext';
+import { reconnectCorelink } from '../utils/corelinkUtils';
 import useCanvas from '../hooks/Canvas';
 import useUnloadCorelink from '../hooks/Unload';
 import {
@@ -55,6 +56,10 @@ const useCorelink = ({
 
   useEffect(() => {
     const initCorelinkStreams = async () => {
+      // Try to reconnect if needed
+      await reconnectCorelink();
+      await unloadCorelink(true);
+      
       // Create senders
       try {
         const videoSenderID = await corelink.createSender({
@@ -91,6 +96,11 @@ const useCorelink = ({
           alert: true,
           subscribe: false,
         });
+
+        if (!response || !response.streamID || !response.streamList) {
+          console.error('createReceiver returned invalid response:', response);
+          return;
+        }
 
         myReceiverID.current = response.streamID;
         console.log('createReceiver:', response.streamList);
@@ -474,11 +484,19 @@ const useCorelink = ({
             const index = videoStreamListRef.current.findIndex(
               (x) => x.streamID === streamID
             );
+            if (index === -1) {
+              console.log('[DATA] Video stream not found in list:', streamID);
+              return;
+            }
             const img = new Image();
             img.src = arrayBufferToBase64(data);
             img.onload = () => {
               const ctx = contextListRef.current[index];
-              ctx.drawImage(img, 0, 0, VIDEO_W, VIDEO_H);
+              if (ctx) {
+                ctx.drawImage(img, 0, 0, VIDEO_W, VIDEO_H);
+              } else {
+                console.log('[DATA] Canvas context not available at index:', index);
+              }
             };
           }
           if (header.type === 'audio') {
@@ -493,15 +511,32 @@ const useCorelink = ({
             const index = videoStreamListRef.current.findIndex(
               (x) => x.streamID === streamID
             );
+            if (index === -1 || !videoStreamListRef.current[index]) {
+              console.log('[DATA] Video stream not found for update:', streamID);
+              return;
+            }
             const user = videoStreamListRef.current[index].user;
-            setNameCanvasB(user, contextListRef.current[index]);
+            const ctx = contextListRef.current[index];
+            if (user && ctx) {
+              setNameCanvasB(user, ctx);
+            } else {
+              console.log('[DATA] User or context not available for video update');
+            }
           }
           if (header.type === 'audio update') {
             const index = audioStreamListRef.current.findIndex(
               (x) => x.streamID === streamID
             );
+            if (index === -1) {
+              console.log('[DATA] Audio stream not found for update:', streamID);
+              return;
+            }
             const statusRef = statusListRef.current[index];
-            statusRef.textContent = data.byteLength === 0 ? 'Muted' : 'Unmuted';
+            if (statusRef) {
+              statusRef.textContent = data.byteLength === 0 ? 'Muted' : 'Unmuted';
+            } else {
+              console.log('[DATA] Status ref not available at index:', index);
+            }
           }
 
           // Try to decode all data to see what we're getting
