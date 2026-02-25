@@ -174,3 +174,8 @@ Disclaimer: this is the setup directions only for mac os. I do not have access t
     $ ./run-docker
     $ ./ros-build.sh interface && ./ros-build.sh controller && . ros_ws/install/setup.bash && ros2 run robot_controller corelink-controller
     ```
+4. To run the robot audio, run
+    
+    ```shell
+   ros2 run robot_controller corelink-controller --audio-only
+   ```

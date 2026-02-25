@@ -49,6 +49,11 @@ bool AudioCapture::init(const std::string& deviceName,
     snd_pcm_hw_params_any(captureHandle_, params);
 
     // Set parameters
+    snd_pcm_uframes_t bufferSize = framesPerPeriod_ * 4;
+    rc = snd_pcm_hw_params_set_buffer_size_near(captureHandle_, params, &bufferSize);
+    if (rc < 0) {
+        std::cerr << "Unable to set buffer size: " << snd_strerror(rc) << "\n";
+    }
     
     // Interleaved mode
     snd_pcm_hw_params_set_access(captureHandle_, params, 
