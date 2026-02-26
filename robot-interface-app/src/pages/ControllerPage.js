@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useRef, useCallback} from 'react';
+import React, {useEffect} from 'react';
 import { Joystick } from 'react-joystick-component';
 import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
@@ -6,12 +6,10 @@ import KeyboardVoiceIcon from '@mui/icons-material/KeyboardVoice';
 import MicOffIcon from '@mui/icons-material/MicOff';
 import VideocamIcon from '@mui/icons-material/Videocam';
 import VideocamOffIcon from '@mui/icons-material/VideocamOff';
+import CallEndIcon from '@mui/icons-material/CallEnd';
 import IconButton from "@mui/material/IconButton";
 import Slider from '@mui/material/Slider';
-import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import Popover from '@mui/material/Popover';
-import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 
 import useSnackbar from '../hooks/Snackbar';
@@ -19,7 +17,8 @@ import useAV from '../hooks/AV';
 import useRobotControls from '../hooks/RobotControls';
 
 import {MeetingProvider, useMeeting} from '../contexts/MeetingContext';
-import {startPos, maxContraints, minContraints} from '../constants/motor_const';
+import {maxContraints, minContraints} from '../constants/motor_const';
+import { useNavigate } from 'react-router-dom';
 import { VIDEO_W, VIDEO_H } from '../constants/corelink_const';
 
 export default function ControllerPage({ connection, updateConnection }) {
@@ -37,6 +36,7 @@ function ControllerPageContent ({ connection, updateConnection }) {
 
   const workspace = connection.workspace;
   console.log(connection);
+  const navigate = useNavigate();
 
   const {
     videoStreamList
@@ -65,19 +65,34 @@ function ControllerPageContent ({ connection, updateConnection }) {
 
   // --
   useEffect(() => {
+    // beforeunload: Only show confirmation dialog, do NOT cleanup here
     const handleBeforeUnload = (ev) => {
       ev.preventDefault();
+      ev.returnValue = 'Are you sure you want to close?';
+      return ev.returnValue;
+    };
+
+    // unload: Cleanup only when user confirms leaving (after clicking "Leave" or "Reload")
+    const handleUnload = () => {
       unloadAV();
-      unloadCorelink();
-      return ev.returnValue = 'Are you sure you want to close?';
+      unloadCorelink(true);
     };
 
     window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("unload", handleUnload);
 
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("unload", handleUnload);
     };
   }, [unloadAV, unloadCorelink]);
+
+  const handleEndCall = async () => {
+    console.log("[ControllerPage] Ending call and returning to landing...");
+    await unloadAV();
+    await unloadCorelink(true);
+    navigate('/landing');    
+  };
 
   const applyStyle = () => {
     const videoElement = document.getElementById('video');
@@ -206,13 +221,18 @@ function ControllerPageContent ({ connection, updateConnection }) {
         <Grid item sx={{ml:4}}>
           <Grid container spacing={7}>
             <Grid item>
-              <IconButton onClick={toggleAudio}>
-                {isAudioOn ? <KeyboardVoiceIcon/> : <MicOffIcon/>}
+              <IconButton onClick={toggleAudio} sx={{ bgcolor: 'darkgrey', '&:hover': { bgcolor: 'lightgrey' }}}>
+                {isAudioOn ? <KeyboardVoiceIcon sx={{ color: 'white' }}/> : <MicOffIcon sx={{ color: 'white' }}/>}
               </IconButton>
             </Grid>
             <Grid item>
-              <IconButton onClick={toggleVideo}>
-                {isVideoOn ? <VideocamIcon/> : <VideocamOffIcon/>}
+              <IconButton onClick={toggleVideo} sx={{ bgcolor: 'darkgrey', '&:hover': { bgcolor: 'lightgrey' }}}>
+                {isVideoOn ? <VideocamIcon sx={{ color: 'white' }}/> : <VideocamOffIcon sx={{ color: 'white' }}/>}
+              </IconButton>
+            </Grid>
+            <Grid item>
+              <IconButton onClick={handleEndCall} sx={{ bgcolor: 'red', '&:hover': { bgcolor: '#FFCCCB' }}}>
+                <CallEndIcon sx={{ color: 'white' }}/>
               </IconButton>
             </Grid>
           </Grid>

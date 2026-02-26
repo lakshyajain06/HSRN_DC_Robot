@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {Box, Button, Select, MenuItem, InputLabel, FormControl } from '@mui/material';
+import {Box, Button, Select, MenuItem, FormControl } from '@mui/material';
 // import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import Modal from '@mui/material/Modal';
@@ -9,6 +9,8 @@ import corelink from "../../corelink.lib";
 import { useNavigate } from 'react-router-dom';
 // import { useEffect } from 'react';
 import { MEETING_WORKSPACES } from '../../constants/corelink_const';
+import { reconnectCorelink } from '../../utils/corelinkUtils';
+import { cleanupMeetingBeforeRejoin } from '../../utils/meetingCleanup';
 
 const style = {
   position: 'absolute',
@@ -38,6 +40,9 @@ export default function CreateMeetingModal( {label, title, description, connecti
     let users = [connection.user];
     let host = connection.user;
     setWorkspace(data.get('workspace'));
+    
+    await reconnectCorelink();
+    await cleanupMeetingBeforeRejoin(connection.workspace);
 
     /** HANDSHAKE START **/
 
@@ -66,7 +71,7 @@ export default function CreateMeetingModal( {label, title, description, connecti
     // }
 
     let statemgmt_stream = await corelink.listStreams({workspaces: connection.smWorkspace, types: 'statemgmt'}).catch((err) => { console.log(err) });
-    if (statemgmt_stream.senderList.length == 0) {
+    if (statemgmt_stream.senderList.length === 0) {
       console.log("Statemgmt not found.")
     } else {
       console.log("Statemgmt Stream: " + JSON.stringify(statemgmt_stream.senderList)); // streamID

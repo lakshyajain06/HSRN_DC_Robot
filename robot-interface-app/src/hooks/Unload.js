@@ -2,21 +2,26 @@ import { useEffect, useCallback } from 'react';
 import corelink from "../corelink.lib";
 
 const useUnloadCorelink = (workspace) => {
-    const unloadCorelink = useCallback(() => {
+    const unloadCorelink = useCallback(async () => {
         console.log("Unloading Corelink");
-        corelink.disconnect({ types: 'browser-video' });
-        corelink.disconnect({ types: 'browser-audio' });
-        corelink.disconnect({ types: 'robot-control' });
-        corelink.disconnect({ workspaces: 'Holodeck' });
-        corelink.disconnect({ workspaces: workspace, types: 'robot-control' });
-        corelink.disconnect({ workspaces: workspace, types: 'browser-video' });
-        corelink.disconnect({ workspaces: workspace, types: 'browser-audio' });
+        try {
+            await corelink.disconnect({ types: 'browser-video' });
+            await corelink.disconnect({ types: 'browser-audio' });
+            await corelink.disconnect({ types: 'robot-control' });
+            await corelink.disconnect({ workspaces: 'Holodeck' });
+            await corelink.disconnect({ workspaces: workspace, types: 'robot-control' });
+            await corelink.disconnect({ workspaces: workspace, types: 'browser-video' });
+            await corelink.disconnect({ workspaces: workspace, types: 'browser-audio' });
+        } catch (error) {
+            console.error("Error during disconnect:", error);
+        }
     }, [workspace]);
 
+    // Use 'unload' event instead of 'beforeunload' to only cleanup after user confirms leaving
     useEffect(() => {
-        window.addEventListener('beforeunload', unloadCorelink);
+        window.addEventListener('unload', unloadCorelink);
         return () => {
-            window.removeEventListener('beforeunload', unloadCorelink);
+            window.removeEventListener('unload', unloadCorelink);
         };
     }, [unloadCorelink]);
 
