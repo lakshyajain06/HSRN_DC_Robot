@@ -11,6 +11,8 @@ import {
   ROBOT_CONTROL_TYPE,
   VIDEO_W,
   VIDEO_H,
+  ROBOT_USER_1,
+  ROBOT_USER_2,
 } from "../constants/corelink_const";
 
 const useCorelink = ({
@@ -157,7 +159,7 @@ const useCorelink = ({
           // Allow robot streams (Testuser) OR different users
           const isRobotStream =
             stream.user != user &&
-            (stream.user === "Testuser" || stream.user === "RobotController");
+            (stream.user === ROBOT_USER_1 || stream.user === ROBOT_USER_2);
           const shouldProcess =
             (isVideoType || isAudioType || isRobotControlType) &&
             (stream.user !== user || isRobotStream);
