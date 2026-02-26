@@ -58,7 +58,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path = "/" element={<SignInPage connection={connection} updateConnection={updateConnection}/>} />
-        <Route path = "/signup" element={<SignUpPage connection={connection} updateConnection={updateConnection}/>} />
+        {/* <Route path = "/signup" element={<SignUpPage connection={connection} updateConnection={updateConnection}/>} /> */}
         <Route path="/prelanding" element={<PreLandingPage connection={connection} updateConnection={updateConnection}/>} />
         <Route path="/landing" element={<LandingPage connection={connection} updateConnection={updateConnection}/>} />
         <Route path="/controller" element={<ControllerPage connection={connection} updateConnection={updateConnection}/>} />

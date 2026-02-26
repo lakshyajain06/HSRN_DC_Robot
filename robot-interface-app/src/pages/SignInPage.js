@@ -1,36 +1,36 @@
-import React from 'react';
-import { useEffect } from 'react';
-import corelink from "../corelink.lib"
-import "../styles/App.css"
-import { saveCorelinkCredentials } from '../utils/corelinkUtils';
+import React from "react";
+import { useEffect } from "react";
+import corelink from "../corelink.lib";
+import "../styles/App.css";
+import { saveCorelinkCredentials } from "../utils/corelinkUtils";
 
 // MUI Imports
-import Avatar from '@mui/material/Avatar';
-import Button from '@mui/material/Button';
-import CssBaseline from '@mui/material/CssBaseline';
-import TextField from '@mui/material/TextField';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import Checkbox from '@mui/material/Checkbox';
-import Link from '@mui/material/Link';
-import Grid from '@mui/material/Grid';
-import Box from '@mui/material/Box';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
-import Typography from '@mui/material/Typography';
-import Container from '@mui/material/Container';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
-import Snackbar from '@mui/material/Snackbar';
-import IconButton from '@mui/material/IconButton';
-import CloseIcon from '@mui/icons-material/Close';
+import Avatar from "@mui/material/Avatar";
+import Button from "@mui/material/Button";
+import CssBaseline from "@mui/material/CssBaseline";
+import TextField from "@mui/material/TextField";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Checkbox from "@mui/material/Checkbox";
+import Link from "@mui/material/Link";
+import Grid from "@mui/material/Grid";
+import Box from "@mui/material/Box";
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import Typography from "@mui/material/Typography";
+import Container from "@mui/material/Container";
+import { createTheme, ThemeProvider } from "@mui/material/styles";
+import Snackbar from "@mui/material/Snackbar";
+import IconButton from "@mui/material/IconButton";
+import CloseIcon from "@mui/icons-material/Close";
 
-import {useNavigate} from "react-router-dom"
+import { useNavigate } from "react-router-dom";
 
 const defaultTheme = createTheme();
 
 export default function SignInPage({ connection, updateConnection }) {
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState("");
-  const vertical = 'top';
-  const horizontal = 'center';
+  const vertical = "top";
+  const horizontal = "center";
   const navigate = useNavigate();
   let showError = false;
 
@@ -40,37 +40,35 @@ export default function SignInPage({ connection, updateConnection }) {
     for (const field of data.entries()) {
       const [fieldname, fieldvalue] = field;
       if (fieldvalue == "") {
-        console.log("NULL FIELD VALUE")
-        setError('Field values can not be null.')
+        console.log("NULL FIELD VALUE");
+        setError("Field values can not be null.");
         setOpen(true);
-        return
+        return;
       }
     }
     let credentials = {
-      username : data.get('username'),
-      password : data.get('password'),
-    }
+      username: data.get("username"),
+      password: data.get("password"),
+    };
     let configs = {
-      ControlIP : data.get('host'),
-      ControlPort : 20012,
-    }
+      ControlIP: data.get("host"),
+      ControlPort: 20012,
+    };
     try {
       await corelink.connect(credentials, configs);
-      
+
       // Store credentials in localStorage for reconnection on page reload (password is encrypted)
       await saveCorelinkCredentials(credentials, configs);
-      
-      let updatedUser = {'user' : data.get('username')}
-      updateConnection(updatedUser)
-      navigate("/prelanding");
 
+      let updatedUser = { user: data.get("username") };
+      updateConnection(updatedUser);
+      navigate("/prelanding");
     } catch (error) {
-      console.log("ERROR caught:", error)
+      console.log("ERROR caught:", error);
       if (error.currentTarget instanceof WebSocket) {
-        setError('Error logging in: Invalid host.')
-      }
-      else {
-        setError('Error logging in: Please check your credentials.');
+        setError("Error logging in: Invalid host.");
+      } else {
+        setError("Error logging in: Please check your credentials.");
       }
       setOpen(true);
     }
@@ -78,7 +76,7 @@ export default function SignInPage({ connection, updateConnection }) {
   };
 
   const handleClose = (event, reason) => {
-    if (reason === 'clickaway') {
+    if (reason === "clickaway") {
       return;
     }
 
@@ -100,31 +98,38 @@ export default function SignInPage({ connection, updateConnection }) {
 
   return (
     <ThemeProvider theme={defaultTheme}>
-      <Container component="main" maxWidth="xs"
-      sx={{
-        bgcolor: '#fafafa',      // light background (optional)
-        p: 4,                    // padding around the form
-        borderRadius: 3,         // rounded corners
-        boxShadow: 3,            // subtle shadow
-        mt: 8                    // margin top
-      }}
+      <Container
+        component="main"
+        maxWidth="xs"
+        sx={{
+          bgcolor: "#fafafa", // light background (optional)
+          p: 4, // padding around the form
+          borderRadius: 3, // rounded corners
+          boxShadow: 3, // subtle shadow
+          mt: 8, // margin top
+        }}
       >
         <CssBaseline />
         <Box
           sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            p:2,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            p: 2,
           }}
         >
-          <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
+          <Avatar sx={{ m: 1, bgcolor: "secondary.main" }}>
             <LockOutlinedIcon />
           </Avatar>
           <Typography component="h1" variant="h5">
             Sign In to Data Center Robot
           </Typography>
-          <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 1 }}>
+          <Box
+            component="form"
+            onSubmit={handleSubmit}
+            noValidate
+            sx={{ mt: 1 }}
+          >
             <TextField
               margin="normal"
               required
@@ -133,6 +138,7 @@ export default function SignInPage({ connection, updateConnection }) {
               label="Username"
               name="username"
               autoComplete="Username"
+              defaultValue="Testuser"
               autoFocus
             />
             <TextField
@@ -144,6 +150,7 @@ export default function SignInPage({ connection, updateConnection }) {
               type="password"
               id="password"
               autoComplete="current-password"
+              defaultValue="Testpassword"
             />
             <TextField
               margin="normal"
@@ -154,7 +161,7 @@ export default function SignInPage({ connection, updateConnection }) {
               type="text"
               id="Host"
               autoComplete="current-host"
-              defaultValue="corelink.hsrn.nyu.edu"
+              defaultValue="127.0.0.1"
             />
             <Button
               type="submit"
@@ -164,15 +171,15 @@ export default function SignInPage({ connection, updateConnection }) {
             >
               Sign In
             </Button>
-            <Grid container>
+            {/* <Grid container>
               <Grid item>
-                <Link href="/signup" variant="body2"> 
+                <Link href="/signup" variant="body2">
                   Don't have an account? Sign up now
                 </Link>
               </Grid>
-            </Grid>
+            </Grid> */}
             <Snackbar
-              anchorOrigin = {{vertical, horizontal}}
+              anchorOrigin={{ vertical, horizontal }}
               open={open}
               autoHideDuration={5000}
               onClose={handleClose}
