@@ -57,6 +57,7 @@ bool AudioCapture::init(const std::string& deviceName,
     
     // Interleaved mode
     snd_pcm_hw_params_set_access(captureHandle_, params, 
+
                                    SND_PCM_ACCESS_RW_INTERLEAVED);
 
     // Signed 16-bit little-endian format

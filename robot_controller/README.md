@@ -174,8 +174,21 @@ Disclaimer: this is the setup directions only for mac os. I do not have access t
     $ ./run-docker
     $ ./ros-build.sh interface && ./ros-build.sh controller && . ros_ws/install/setup.bash && ros2 run robot_controller corelink-controller
     ```
-4. To run the robot audio, run
-    
-    ```shell
+# Forward Audio Stream:
+1. In the mac terminal, run:
+    ```
+    ffmpeg -f avfoundation -i ":2"
+    -f s16le -ar 48000 -ac 1
+    "tcp://0.0.0.0:8081?listen=1"
+   ```
+   while changing the audio device to your corresponding audio device.
+2. Next, build the audio files:
+    ```
+   ./ros-build.sh all
+   ./run-controller.sh
+   ```
+3. Then run the audio node.
+    ```
    ros2 run robot_controller corelink-controller --audio-only
    ```
+   
