@@ -42,8 +42,6 @@ export default function PreLandingPage({ connection, updateConnection }) {
 
       console.log('[PreLandingPage] Creating states sender for user: ' + connection.user);
 
-      await reconnectCorelink();
-
       const corelink_consts = {
         tcp_control_port: 20010,
         ws_control_port: 20012,
