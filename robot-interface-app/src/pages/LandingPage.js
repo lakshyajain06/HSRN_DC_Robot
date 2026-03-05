@@ -28,7 +28,7 @@ export default function LandingPage( {connection, updateConnection} ){
                 console.log('Corelink exit successful');
             }
         } catch (err) {
-            console.log('Corelink disconnected');
+            console.log('Corelink exit skipped or disconnected:', err?.message);
         }
 
         clearCorelinkCredentials();
