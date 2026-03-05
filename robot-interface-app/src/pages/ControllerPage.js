@@ -22,6 +22,17 @@ import { useNavigate } from 'react-router-dom';
 import { VIDEO_W, VIDEO_H } from '../constants/corelink_const';
 
 export default function ControllerPage({ connection, updateConnection }) {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!connection.user || !connection.workspace) {
+      navigate('/prelanding');
+    }
+  }, [connection.user, connection.workspace, navigate]);
+
+  if (!connection.user || !connection.workspace) {
+    return null;
+  }
   return (
     <MeetingProvider>
       <ControllerPageContent connection={connection} updateConnection={updateConnection}/>
