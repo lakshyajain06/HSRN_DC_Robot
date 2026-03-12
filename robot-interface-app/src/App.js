@@ -11,6 +11,7 @@ import LandingPage from './pages/LandingPage';
 import NoPage from './pages/NoPage';
 
 import { SM_WORKSPACE } from './constants/corelink_const';
+import { reconnectCorelink } from './utils/corelinkUtils';
 
 function App() {
   // Load connection from localStorage if available
@@ -43,6 +44,14 @@ function App() {
       console.error('Error saving connection to localStorage:', error);
     }
   }, [connection]);
+
+  // On page load/refresh: reconnect corelink from saved credentials (only on authenticated pages, skip on login page)
+  useEffect(() => {
+    if (window.location.pathname === '/') return; // skip reconnect on sign in/up pages
+    reconnectCorelink().then((result) => {
+      console.log('[App] Corelink reconnect result:', result);
+    });
+  }, []);
 
   // Function to update connection (makes changes to the attributes of connection you want to update, leaves rest the same)
   const updateConnection = (newConn) => {

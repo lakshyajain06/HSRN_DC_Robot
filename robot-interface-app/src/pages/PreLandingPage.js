@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef } from 'react';
 import corelink from '../corelink.lib';
 import { useNavigate } from 'react-router-dom';
 import { Box, CircularProgress } from '@mui/material';
-import { reconnectCorelink } from '../utils/corelinkUtils';
 
 export default function PreLandingPage({ connection, updateConnection }) {
   const [senderID, setSenderID] = useState(connection.smSenderID);
@@ -41,8 +40,6 @@ export default function PreLandingPage({ connection, updateConnection }) {
       startedInitRef.current = true;
 
       console.log('[PreLandingPage] Creating states sender for user: ' + connection.user);
-
-      await reconnectCorelink();
 
       const corelink_consts = {
         tcp_control_port: 20010,

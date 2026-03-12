@@ -1,10 +1,10 @@
-import React, { createContext, useState, useRef, useContext } from 'react';
+import React, { createContext, useState, useRef, useContext } from "react";
 
 // MASTER CONTEXT
 const MeetingContext = createContext();
 
 export const MeetingProvider = ({ children }) => {
-
+  const [inMeeting, setInMeeting] = useState(false);
   const [videoSenderID, setVideoSenderID] = useState(null);
   const [audioSenderID, setAudioSenderID] = useState(null);
   const [controlSenderID, setControlSenderID] = useState(null);
@@ -15,13 +15,22 @@ export const MeetingProvider = ({ children }) => {
   return (
     <MeetingContext.Provider
       value={{
-        videoSenderID, setVideoSenderID,
-        audioSenderID, setAudioSenderID,
-        controlSenderID, setControlSenderID,
-        videoStreamList, setVideoStreamList,
-        audioStreamList, setAudioStreamList,
-        initAV, setInitAV,
-      }}>
+        inMeeting,
+        setInMeeting,
+        videoSenderID,
+        setVideoSenderID,
+        audioSenderID,
+        setAudioSenderID,
+        controlSenderID,
+        setControlSenderID,
+        videoStreamList,
+        setVideoStreamList,
+        audioStreamList,
+        setAudioStreamList,
+        initAV,
+        setInitAV,
+      }}
+    >
       {children}
     </MeetingContext.Provider>
   );
