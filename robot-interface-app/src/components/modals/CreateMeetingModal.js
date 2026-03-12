@@ -9,8 +9,7 @@ import corelink from "../../corelink.lib";
 import { useNavigate } from 'react-router-dom';
 // import { useEffect } from 'react';
 import { MEETING_WORKSPACES } from '../../constants/corelink_const';
-import { reconnectCorelink } from '../../utils/corelinkUtils';
-import { cleanupMeetingBeforeRejoin } from '../../utils/meetingCleanup';
+// import { cleanupMeetingBeforeRejoin } from '../../utils/meetingCleanup';
 
 const style = {
   position: 'absolute',
@@ -26,12 +25,19 @@ const style = {
 
 const initialValWorkspace = MEETING_WORKSPACES[0]; // Temporary default value
 
-export default function CreateMeetingModal( {label, title, description, connection, updateConnection}) {
+export default function CreateMeetingModal( {label, title, description, connection, updateConnection, availableWorkspaces = [], loading = false}) {
   const [open, setOpen] = React.useState(false);
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
   const navigate = useNavigate();
-  const [workspace, setWorkspace] = React.useState(initialValWorkspace);
+  const workspaces = availableWorkspaces.length > 0 ? availableWorkspaces : MEETING_WORKSPACES;
+  const [workspace, setWorkspace] = React.useState(workspaces[0] || initialValWorkspace);
+
+  React.useEffect(() => {
+    if (availableWorkspaces.length > 0 && !availableWorkspaces.includes(workspace)) {
+      setWorkspace(availableWorkspaces[0]);
+    }
+  }, [availableWorkspaces, workspace]);
 
   const createMeeting = async (event) => {
     // prevent default to not reload page
@@ -41,8 +47,7 @@ export default function CreateMeetingModal( {label, title, description, connecti
     let host = connection.user;
     setWorkspace(data.get('workspace'));
     
-    await reconnectCorelink();
-    await cleanupMeetingBeforeRejoin(connection.workspace);
+    // await cleanupMeetingBeforeRejoin(connection.workspace);
 
     /** HANDSHAKE START **/
 
@@ -120,16 +125,22 @@ export default function CreateMeetingModal( {label, title, description, connecti
                 value={workspace}
                 onChange={handleWSChange}
               >
-                {MEETING_WORKSPACES.map((ws) => (
+                {workspaces.map((ws) => (
                   <MenuItem key={ws} value={ws}>{ws}</MenuItem>
                 ))}
               </Select>
             </FormControl>
+            {workspaces.length === 0 && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                All workspaces have active meetings. Join an existing meeting instead.
+              </Typography>
+            )}
             <Button
             type="submit"
             fullWidth
             variant="contained"
             sx={{ mt: 3, mb: 2 }}
+            disabled={loading || workspaces.length === 0}
             >
               Create Meeting!
             </Button>
