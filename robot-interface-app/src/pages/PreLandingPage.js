@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef } from 'react';
 import corelink from '../corelink.lib';
 import { useNavigate } from 'react-router-dom';
 import { Box, CircularProgress } from '@mui/material';
-import { reconnectCorelink } from '../utils/corelinkUtils';
 
 export default function PreLandingPage({ connection, updateConnection }) {
   const [senderID, setSenderID] = useState(connection.smSenderID);

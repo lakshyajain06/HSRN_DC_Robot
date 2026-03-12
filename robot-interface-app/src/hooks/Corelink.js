@@ -27,6 +27,7 @@ const useCorelink = ({
   corelink.setDebug(true);
 
   const {
+    inMeeting,
     videoSenderID,
     setVideoSenderID,
     audioSenderID,
@@ -616,6 +617,7 @@ const useCorelink = ({
     };
 
     if (
+      inMeeting &&
       !startedInit.current &&
       videoStreamListRef.current &&
       videoStreamListRef.current.length === 0 &&
@@ -627,6 +629,7 @@ const useCorelink = ({
       initCorelinkData();
     }
   }, [
+    inMeeting,
     setVideoStreamList,
     setAudioStreamList,
     videoStreamListRef,

@@ -5,7 +5,14 @@ import { encryptPassword, decryptPassword, clearEncryptionKey, isCryptoAvailable
  * Attempts to reconnect to corelink using saved credentials from localStorage
  * @returns {Promise<boolean>} Returns true if reconnection was attempted, false if no credentials found
  */
+let _reconnectPromise = null;
 export const reconnectCorelink = async () => {
+  // If a reconnect is already in flight, reuse it to avoid creating duplicate WebSockets
+  if (_reconnectPromise) {
+    return _reconnectPromise;
+  }
+
+  _reconnectPromise = (async () => {
   console.log('[reconnectCorelink] Starting reconnection attempt...');
   
   try {
@@ -47,7 +54,12 @@ export const reconnectCorelink = async () => {
   } catch (error) {
     console.error('[reconnectCorelink] ❌ Error during reconnection attempt:', error);
     return false;
+  } finally {
+    _reconnectPromise = null;
   }
+  })();
+
+  return _reconnectPromise;
 };
 
 /**
@@ -112,8 +124,10 @@ export const clearCorelinkCredentials = () => {
   try {
     localStorage.removeItem('corelinkCredentials');
     localStorage.removeItem('corelinkConfigs');
+    localStorage.removeItem('smSenderID');
+    localStorage.removeItem('robotConnection');
     clearEncryptionKey(); // Clear the encryption key as well
-    console.log('[clearCorelinkCredentials] ✅ Credentials and encryption key cleared from localStorage');
+    console.log('[clearCorelinkCredentials] ✅ All credentials and session data cleared from localStorage');
   } catch (error) {
     console.error('[clearCorelinkCredentials] ❌ Error clearing credentials:', error);
   }
