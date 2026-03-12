@@ -8,8 +8,7 @@ import corelink from "../../corelink.lib";
 import { useNavigate } from 'react-router-dom';
 
 import { MEETING_WORKSPACES } from '../../constants/corelink_const';
-import { reconnectCorelink } from '../../utils/corelinkUtils';
-import { cleanupMeetingBeforeRejoin } from '../../utils/meetingCleanup';
+// import { cleanupMeetingBeforeRejoin } from '../../utils/meetingCleanup';
 
 const style = {
   position: 'absolute',
@@ -23,15 +22,21 @@ const style = {
   p: 4,
 };
 
-const initialValWorkspace = MEETING_WORKSPACES[0] // Temporary default value
+const initialValWorkspace = MEETING_WORKSPACES[0]; // Temporary default value
 
-export default function JoinMeetingModal( {label, title, description, connection, updateConnection }) {
+export default function JoinMeetingModal( {label, title, description, connection, updateConnection, activeWorkspaces = [], userCounts = {}, loading = false }) {
     const [open, setOpen] = React.useState(false);
     const handleOpen = () => setOpen(true);
     const handleClose = () => setOpen(false);
     const navigate = useNavigate();
-    const [isValid, setIsValid] = React.useState(false);
-    const [workspace, setWorkspace] = React.useState(initialValWorkspace);
+    const workspaces = activeWorkspaces.length > 0 ? activeWorkspaces : [];
+    const [workspace, setWorkspace] = React.useState(workspaces[0] || initialValWorkspace);
+
+    React.useEffect(() => {
+      if (activeWorkspaces.length > 0 && !activeWorkspaces.includes(workspace)) {
+        setWorkspace(activeWorkspaces[0]);
+      }
+    }, [activeWorkspaces, workspace]);
   
     const joinMeeting = async (event) => {
       // prevent default to not reload page
@@ -39,8 +44,7 @@ export default function JoinMeetingModal( {label, title, description, connection
       const data = new FormData(event.currentTarget);
       setWorkspace(data.get('workspace'));
       
-      await reconnectCorelink();
-      await cleanupMeetingBeforeRejoin(connection.workspace);
+      // await cleanupMeetingBeforeRejoin(connection.workspace);
       
       let response = "";
       let sender = connection.senderID;
@@ -61,13 +65,8 @@ export default function JoinMeetingModal( {label, title, description, connection
         }  
       }
 
-      // TODO: Some way to validate the workspace
-      setIsValid(true);
-
-      if (isValid) {
-        updateConnection({workspace: workspace});
-        navigate('/controller');
-      }
+      updateConnection({workspace: workspace});
+      navigate('/controller');
       
     }
 
@@ -106,8 +105,10 @@ export default function JoinMeetingModal( {label, title, description, connection
                       value={workspace}
                       onChange={handleWSChange}
                     >
-                      {MEETING_WORKSPACES.map((ws) => (
-                        <MenuItem key={ws} value={ws}>{ws}</MenuItem>
+                      {workspaces.map((ws) => (
+                        <MenuItem key={ws} value={ws}>
+                          {ws} ({userCounts[ws] || 0} user{userCounts[ws] !== 1 ? 's' : ''})
+                        </MenuItem>
                       ))}
                     </Select>
                     {/* <TextField
@@ -119,11 +120,17 @@ export default function JoinMeetingModal( {label, title, description, connection
                     autoFocus
                     /> */}
                   </FormControl>
+                  {workspaces.length === 0 && (
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                      No active meetings found. Create a meeting first.
+                    </Typography>
+                  )}
                   <Button
                   type="submit"
                   fullWidth
                   variant="contained"
                   sx={{ mt: 3, mb: 2 }}
+                  disabled={loading || workspaces.length === 0}
                   >
                     Join Meeting!
                   </Button>
