@@ -42,7 +42,9 @@ export default function PreLandingPage({ connection, updateConnection }) {
 
       console.log('[PreLandingPage] Creating states sender for user: ' + connection.user);
 
-      await reconnectCorelink();
+      // Skip reconnect — connection is alive from sign-in.
+      // Calling reconnectCorelink() replaces the WebSocket but doesn't re-login
+      // (token already set), breaking server event delivery.
 
       const corelink_consts = {
         tcp_control_port: 20010,
