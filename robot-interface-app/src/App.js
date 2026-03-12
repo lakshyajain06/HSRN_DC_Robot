@@ -35,6 +35,7 @@ function App() {
 
   // Connection will hold relevant info that can be shared between pages
   const [connection, setConnection] = useState(loadConnection());
+  const [corelinkReady, setCorelinkReady] = useState(false);
 
   // Save connection to localStorage whenever it changes
   useEffect(() => {
@@ -47,9 +48,14 @@ function App() {
 
   // On page load/refresh: reconnect corelink from saved credentials (only on authenticated pages, skip on login page)
   useEffect(() => {
-    if (window.location.pathname === '/') return; // skip reconnect on sign in/up pages
+    if (window.location.pathname === '/') {
+      setCorelinkReady(true);
+      return;
+    }
     reconnectCorelink().then((result) => {
       console.log('[App] Corelink reconnect result:', result);
+    }).finally(() => {
+      setCorelinkReady(true);
     });
   }, []);
 
@@ -65,6 +71,7 @@ function App() {
     // Routing, default page is sign in page
     // Note: Reloading is buggy, TODO
     <BrowserRouter>
+      {!corelinkReady ? null : (
       <Routes>
         <Route path = "/" element={<SignInPage connection={connection} updateConnection={updateConnection}/>} />
         {/* <Route path = "/signup" element={<SignUpPage connection={connection} updateConnection={updateConnection}/>} /> */}
@@ -73,6 +80,7 @@ function App() {
         <Route path="/controller" element={<ControllerPage connection={connection} updateConnection={updateConnection}/>} />
         <Route path="*" element={<NoPage />} />
       </Routes>
+      )}
     </BrowserRouter>
   );
 }
