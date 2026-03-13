@@ -1,51 +1,46 @@
 import React from "react";
-import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import corelink from "../corelink.lib";
-import "../styles/App.css";
 import { saveCorelinkCredentials } from "../utils/corelinkUtils";
 
 // MUI Imports
-import Avatar from "@mui/material/Avatar";
+import {
+  LockOutlined,
+  Close,
+  Visibility,
+  VisibilityOff,
+} from "@mui/icons-material/";
 import Button from "@mui/material/Button";
-import CssBaseline from "@mui/material/CssBaseline";
 import TextField from "@mui/material/TextField";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import Checkbox from "@mui/material/Checkbox";
-import Link from "@mui/material/Link";
-import Grid from "@mui/material/Grid";
 import Box from "@mui/material/Box";
-import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import Typography from "@mui/material/Typography";
 import Container from "@mui/material/Container";
-import { createTheme, ThemeProvider } from "@mui/material/styles";
 import Snackbar from "@mui/material/Snackbar";
 import IconButton from "@mui/material/IconButton";
-import CloseIcon from "@mui/icons-material/Close";
-
-import { useNavigate } from "react-router-dom";
-
-const defaultTheme = createTheme();
 
 export default function SignInPage({ connection, updateConnection }) {
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
+
   const vertical = "top";
   const horizontal = "center";
   const navigate = useNavigate();
-  let showError = false;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    setShowPassword(false);
     const data = new FormData(event.currentTarget);
     for (const field of data.entries()) {
       const [fieldname, fieldvalue] = field;
-      if (fieldvalue == "") {
+      if (typeof fieldvalue === "string" && fieldvalue.trim() === "") {
         console.log("NULL FIELD VALUE");
-        setError("Field values can not be null.");
+        setError("All fields are required.");
         setOpen(true);
         return;
       }
     }
+
     let credentials = {
       username: data.get("username"),
       password: data.get("password"),
@@ -91,45 +86,75 @@ export default function SignInPage({ connection, updateConnection }) {
         color="inherit"
         onClick={handleClose}
       >
-        <CloseIcon fontSize="small" />
+        <Close fontSize="small" />
       </IconButton>
     </React.Fragment>
   );
 
   return (
-    <ThemeProvider theme={defaultTheme}>
+    <Box
+      sx={{
+        position: "fixed",
+        height: "100vh",
+        width: "100vw",
+        boxSizing: "border-box",
+        backgroundImage:
+          'url("https://www.nyu.edu/content/dam/nyu/social/images/WALLPAPERS/2020_0706_nyu-background_2_3x2.jpg")',
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+      }}
+    >
+      <Box
+        sx={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100%",
+          boxSizing: "border-box",
+          zIndex: -1,
+          backgroundColor: "rgba(0,0,0,0.4)",
+        }}
+      />
       <Container
-        component="main"
         maxWidth="xs"
         sx={{
-          bgcolor: "#fafafa", // light background (optional)
-          p: 4, // padding around the form
-          borderRadius: 3, // rounded corners
-          boxShadow: 3, // subtle shadow
-          mt: 8, // margin top
+          mt: 8,
+          p: 4,
+          borderRadius: 3,
+          boxShadow: 3,
+          backgroundColor: "var(--light)",
         }}
       >
-        <CssBaseline />
+        {/* Login Box */}
         <Box
           sx={{
+            position: "relative",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
             p: 2,
+            gap: 2,
           }}
         >
-          <Avatar sx={{ m: 1, bgcolor: "secondary.main" }}>
-            <LockOutlinedIcon />
-          </Avatar>
-          <Typography component="h1" variant="h5">
-            Sign In to Data Center Robot
-          </Typography>
-          <Box
-            component="form"
-            onSubmit={handleSubmit}
-            noValidate
-            sx={{ mt: 1 }}
+          <img
+            style={{
+              bgcolor: "var(--accent-color)",
+              maxWidth: "100%",
+              maxHeight: 30,
+            }}
+            src="/hsrn.png"
+            alt="HSRN Logo"
+          />
+          <Typography
+            textAlign="center"
+            fontSize={20}
+            sx={{ color: "var(--text-main)", mb: 2 }}
           >
+            Data Center Robot Interface
+          </Typography>
+
+          <Box component="form" onSubmit={handleSubmit} noValidate>
             <TextField
               margin="normal"
               required
@@ -140,18 +165,49 @@ export default function SignInPage({ connection, updateConnection }) {
               autoComplete="Username"
               defaultValue="Testuser"
               autoFocus
+              InputLabelProps={{ style: { color: "var(--text-main)" } }}
+              InputProps={{ style: { color: "var(--text-main)" } }}
             />
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              name="password"
-              label="Password"
-              type="password"
-              id="password"
-              autoComplete="current-password"
-              defaultValue="Testpassword"
-            />
+            <Box sx={{ position: "relative" }}>
+              <TextField
+                margin="normal"
+                required
+                fullWidth
+                name="password"
+                label="Password"
+                type={showPassword ? "text" : "password"}
+                id="password"
+                autoComplete="current-password"
+                defaultValue="Testpassword"
+                InputLabelProps={{ style: { color: "var(--text-main)" } }}
+                InputProps={{ style: { color: "var(--text-main)" } }}
+              />
+              <Button
+                variant="text"
+                sx={{
+                  position: "absolute",
+                  right: 8,
+                  top: "calc(50% - 12px)",
+                  minWidth: 0,
+                  minHeight: 0,
+                  padding: 0,
+                  width: 32,
+                  height: 32,
+                  borderRadius: "50%",
+                  display: { xs: "none", sm: "inline-flex" },
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowPassword((prev) => !prev);
+                }}
+              >
+                {showPassword ? (
+                  <VisibilityOff sx={{ m: 0, color: "var(--text-muted)" }} />
+                ) : (
+                  <Visibility sx={{ m: 0, color: "var(--text-muted)" }} />
+                )}
+              </Button>
+            </Box>
             <TextField
               margin="normal"
               required
@@ -162,33 +218,39 @@ export default function SignInPage({ connection, updateConnection }) {
               id="Host"
               autoComplete="current-host"
               defaultValue="127.0.0.1"
+              InputLabelProps={{ style: { color: "var(--text-main)" } }}
+              InputProps={{ style: { color: "var(--text-main)" } }}
             />
             <Button
               type="submit"
               fullWidth
               variant="contained"
-              sx={{ mt: 3, mb: 2 }}
+              sx={{
+                mt: 3,
+                mb: 2,
+                bgcolor: "var(--accent-color)",
+                color: "var(--on-accent)",
+              }}
             >
               Sign In
             </Button>
-            {/* <Grid container>
-              <Grid item>
-                <Link href="/signup" variant="body2">
-                  Don't have an account? Sign up now
-                </Link>
-              </Grid>
-            </Grid> */}
             <Snackbar
               anchorOrigin={{ vertical, horizontal }}
               open={open}
-              autoHideDuration={5000}
+              autoHideDuration={3000}
               onClose={handleClose}
               message={error}
               action={action}
+              ContentProps={{
+                sx: {
+                  backgroundColor: "var(--transparent-white)",
+                  color: "var(--alert)",
+                },
+              }}
             />
           </Box>
         </Box>
       </Container>
-    </ThemeProvider>
+    </Box>
   );
 }
