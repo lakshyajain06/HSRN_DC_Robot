@@ -1,51 +1,52 @@
 import React from "react";
-import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import corelink from "../corelink.lib";
 import "../styles/App.css";
 import { saveCorelinkCredentials } from "../utils/corelinkUtils";
 
 // MUI Imports
+import {
+  LockOutlined,
+  Close,
+  Visibility,
+  VisibilityOff,
+} from "@mui/icons-material/";
 import Avatar from "@mui/material/Avatar";
 import Button from "@mui/material/Button";
 import CssBaseline from "@mui/material/CssBaseline";
 import TextField from "@mui/material/TextField";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import Checkbox from "@mui/material/Checkbox";
-import Link from "@mui/material/Link";
-import Grid from "@mui/material/Grid";
 import Box from "@mui/material/Box";
-import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import Typography from "@mui/material/Typography";
 import Container from "@mui/material/Container";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import Snackbar from "@mui/material/Snackbar";
 import IconButton from "@mui/material/IconButton";
-import CloseIcon from "@mui/icons-material/Close";
-
-import { useNavigate } from "react-router-dom";
 
 const defaultTheme = createTheme();
 
 export default function SignInPage({ connection, updateConnection }) {
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
+
   const vertical = "top";
   const horizontal = "center";
   const navigate = useNavigate();
-  let showError = false;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    setShowPassword(false);
     const data = new FormData(event.currentTarget);
     for (const field of data.entries()) {
       const [fieldname, fieldvalue] = field;
-      if (fieldvalue == "") {
+      if (typeof fieldvalue === "string" && fieldvalue.trim() === "") {
         console.log("NULL FIELD VALUE");
-        setError("Field values can not be null.");
+        setError("All fields are required.");
         setOpen(true);
         return;
       }
     }
+
     let credentials = {
       username: data.get("username"),
       password: data.get("password"),
@@ -91,7 +92,7 @@ export default function SignInPage({ connection, updateConnection }) {
         color="inherit"
         onClick={handleClose}
       >
-        <CloseIcon fontSize="small" />
+        <Close fontSize="small" />
       </IconButton>
     </React.Fragment>
   );
@@ -119,7 +120,7 @@ export default function SignInPage({ connection, updateConnection }) {
           }}
         >
           <Avatar sx={{ m: 1, bgcolor: "secondary.main" }}>
-            <LockOutlinedIcon />
+            <LockOutlined />
           </Avatar>
           <Typography component="h1" variant="h5">
             Sign In to Data Center Robot
@@ -141,17 +142,44 @@ export default function SignInPage({ connection, updateConnection }) {
               defaultValue="Testuser"
               autoFocus
             />
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              name="password"
-              label="Password"
-              type="password"
-              id="password"
-              autoComplete="current-password"
-              defaultValue="Testpassword"
-            />
+            <Box sx={{ position: "relative" }}>
+              <TextField
+                margin="normal"
+                required
+                fullWidth
+                name="password"
+                label="Password"
+                type={showPassword ? "text" : "password"}
+                id="password"
+                autoComplete="current-password"
+                defaultValue="Testpassword"
+              ></TextField>
+              <Button
+                variant="text"
+                sx={{
+                  position: "absolute",
+                  right: 8,
+                  top: "calc(50% - 12px)",
+                  minWidth: 0,
+                  minHeight: 0,
+                  padding: 0,
+                  width: 32,
+                  height: 32,
+                  borderRadius: "50%",
+                  display: { xs: "none", sm: "inline-flex" },
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowPassword((prev) => !prev);
+                }}
+              >
+                {showPassword ? (
+                  <VisibilityOff sx={{ m: 0 }} />
+                ) : (
+                  <Visibility sx={{ m: 0 }} />
+                )}
+              </Button>
+            </Box>
             <TextField
               margin="normal"
               required
