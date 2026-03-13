@@ -1,5 +1,5 @@
 :root {
-  --bg-body: #ffede3;
+  --bg-body: #f1f0f1;
   --primary-color: #57068c;
   --secondary-color: #f09912;
   --tertiary-color: #0bb673;
@@ -9,11 +9,12 @@
   --muted: #cccccc;
   --light: #ffffff;
 
-  --text-main: #000000;
-  --text-muted: #666666;
+  --text-main: #060101;
+  --text-muted: #7f7c84;
   --text-bright: #ffffff;
   --text-dark: #2c024a;
   --nyu-purple: #57068c;
 
   --transparent-bg: rgba(255, 255, 255, 0.5);
+  --transparent-white: rgba(255, 255, 255, 0.9);
 }
