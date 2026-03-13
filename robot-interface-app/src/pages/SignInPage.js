@@ -126,9 +126,9 @@ export default function SignInPage({ connection, updateConnection }) {
         <Typography
           component="h1"
           variant="h5"
-          sx={{ color: "var(--text-main)" }}
+          sx={{ color: "var(--text-main)", mb: 2 }}
         >
-          Sign In to Data Center Robot
+          Data Center Robot
         </Typography>
         <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 1 }}>
           <TextField

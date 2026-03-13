@@ -117,6 +117,7 @@ export default function LandingPage({ connection, updateConnection }) {
         top={0}
         left={0}
         display="flex"
+        flexDirection="row"
         justifyContent="space-between"
         alignItems="center"
         bgcolor="var(--transparent-white)"
@@ -128,14 +129,21 @@ export default function LandingPage({ connection, updateConnection }) {
         }}
         boxShadow={5}
       >
+        <Box display="flex" alignItems="center">
+          <img
+            src="/nyu2.png"
+            alt="NYU Logo"
+            style={{ height: 30, marginRight: 18 }}
+          />
+          <Typography variant="h5">
+            Welcome,{" "}
+            <span style={{ color: "var(--secondary-color)" }}>
+              {connection.user}
+            </span>
+            !
+          </Typography>
+        </Box>
         {/* Welcome Section */}
-        <Typography variant="h5">
-          Welcome,{" "}
-          <span style={{ color: "var(--secondary-color)" }}>
-            {connection.user}
-          </span>
-          !
-        </Typography>
         <Button variant="outlined" color="error" onClick={handleSignOut}>
           Sign Out
         </Button>
@@ -173,7 +181,6 @@ export default function LandingPage({ connection, updateConnection }) {
           )}
         </>
       )}
-
       <Stack direction={{ xs: "column", md: "row" }} spacing={3}>
         {/* Create Meeting Room */}
         <Card sx={{ flex: 1, p: 2, boxShadow: 3, borderRadius: 3 }}>
