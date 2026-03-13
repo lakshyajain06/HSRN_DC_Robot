@@ -140,6 +140,7 @@ function ControllerPageContent({ connection, updateConnection }) {
       px={4}
       py={12}
       position="relative"
+      boxSizing="border-box"
     >
       <Box
         position="fixed"
@@ -158,7 +159,7 @@ function ControllerPageContent({ connection, updateConnection }) {
           boxSizing: "border-box",
         }}
       >
-        Workspace Name : {workspace}
+        Workspace Name{' : '}{workspace}
         <Box id="controls" sx={{ display: "flex" }}>
           {/* <div id='dock' className='button'>Dock</div>
         <div id='undock' className='button'>Restart</div> */}
