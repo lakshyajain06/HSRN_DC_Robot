@@ -17,11 +17,8 @@ import TextField from "@mui/material/TextField";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Container from "@mui/material/Container";
-import { createTheme, ThemeProvider } from "@mui/material/styles";
 import Snackbar from "@mui/material/Snackbar";
 import IconButton from "@mui/material/IconButton";
-
-const defaultTheme = createTheme();
 
 export default function SignInPage({ connection, updateConnection }) {
   const [open, setOpen] = React.useState(false);
@@ -97,125 +94,137 @@ export default function SignInPage({ connection, updateConnection }) {
   );
 
   return (
-    <ThemeProvider theme={defaultTheme}>
-      <Container
-        component="main"
-        maxWidth="xs"
+    <Container
+      component="main"
+      maxWidth="xs"
+      sx={{
+        backgroundColor: "var(--light)",
+        mt: 8,
+        p: 4,
+        borderRadius: 3,
+        boxShadow: 3,
+      }}
+    >
+      <CssBaseline />
+      <Box
         sx={{
-          bgcolor: "#fafafa", // light background (optional)
-          p: 4, // padding around the form
-          borderRadius: 3, // rounded corners
-          boxShadow: 3, // subtle shadow
-          mt: 8, // margin top
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          p: 2,
         }}
       >
-        <CssBaseline />
-        <Box
+        <Avatar
           sx={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            p: 2,
+            m: 1,
+            bgcolor: "var(--accent-color)",
+            color: "var(--on-accent)",
           }}
         >
-          <Avatar sx={{ m: 1, bgcolor: "secondary.main" }}>
-            <LockOutlined />
-          </Avatar>
-          <Typography component="h1" variant="h5">
-            Sign In to Data Center Robot
-          </Typography>
-          <Box
-            component="form"
-            onSubmit={handleSubmit}
-            noValidate
-            sx={{ mt: 1 }}
-          >
+          <LockOutlined />
+        </Avatar>
+        <Typography
+          component="h1"
+          variant="h5"
+          sx={{ color: "var(--text-main)" }}
+        >
+          Sign In to Data Center Robot
+        </Typography>
+        <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 1 }}>
+          <TextField
+            margin="normal"
+            required
+            fullWidth
+            id="username"
+            label="Username"
+            name="username"
+            autoComplete="Username"
+            defaultValue="Testuser"
+            autoFocus
+            InputLabelProps={{ style: { color: "var(--text-main)" } }}
+            InputProps={{ style: { color: "var(--text-main)" } }}
+          />
+          <Box sx={{ position: "relative" }}>
             <TextField
               margin="normal"
               required
               fullWidth
-              id="username"
-              label="Username"
-              name="username"
-              autoComplete="Username"
-              defaultValue="Testuser"
-              autoFocus
-            />
-            <Box sx={{ position: "relative" }}>
-              <TextField
-                margin="normal"
-                required
-                fullWidth
-                name="password"
-                label="Password"
-                type={showPassword ? "text" : "password"}
-                id="password"
-                autoComplete="current-password"
-                defaultValue="Testpassword"
-              ></TextField>
-              <Button
-                variant="text"
-                sx={{
-                  position: "absolute",
-                  right: 8,
-                  top: "calc(50% - 12px)",
-                  minWidth: 0,
-                  minHeight: 0,
-                  padding: 0,
-                  width: 32,
-                  height: 32,
-                  borderRadius: "50%",
-                  display: { xs: "none", sm: "inline-flex" },
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowPassword((prev) => !prev);
-                }}
-              >
-                {showPassword ? (
-                  <VisibilityOff sx={{ m: 0 }} />
-                ) : (
-                  <Visibility sx={{ m: 0 }} />
-                )}
-              </Button>
-            </Box>
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              name="host"
-              label="Host"
-              type="text"
-              id="Host"
-              autoComplete="current-host"
-              defaultValue="127.0.0.1"
+              name="password"
+              label="Password"
+              type={showPassword ? "text" : "password"}
+              id="password"
+              autoComplete="current-password"
+              defaultValue="Testpassword"
+              InputLabelProps={{ style: { color: "var(--text-main)" } }}
+              InputProps={{ style: { color: "var(--text-main)" } }}
             />
             <Button
-              type="submit"
-              fullWidth
-              variant="contained"
-              sx={{ mt: 3, mb: 2 }}
+              variant="text"
+              sx={{
+                position: "absolute",
+                right: 8,
+                top: "calc(50% - 12px)",
+                minWidth: 0,
+                minHeight: 0,
+                padding: 0,
+                width: 32,
+                height: 32,
+                borderRadius: "50%",
+                display: { xs: "none", sm: "inline-flex" },
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowPassword((prev) => !prev);
+              }}
             >
-              Sign In
+              {showPassword ? (
+                <VisibilityOff sx={{ m: 0, color: "var(--text-muted)" }} />
+              ) : (
+                <Visibility sx={{ m: 0, color: "var(--text-muted)" }} />
+              )}
             </Button>
-            {/* <Grid container>
-              <Grid item>
-                <Link href="/signup" variant="body2">
-                  Don't have an account? Sign up now
-                </Link>
-              </Grid>
-            </Grid> */}
-            <Snackbar
-              anchorOrigin={{ vertical, horizontal }}
-              open={open}
-              autoHideDuration={5000}
-              onClose={handleClose}
-              message={error}
-              action={action}
-            />
           </Box>
+          <TextField
+            margin="normal"
+            required
+            fullWidth
+            name="host"
+            label="Host"
+            type="text"
+            id="Host"
+            autoComplete="current-host"
+            defaultValue="127.0.0.1"
+            InputLabelProps={{ style: { color: "var(--text-main)" } }}
+            InputProps={{ style: { color: "var(--text-main)" } }}
+          />
+          <Button
+            type="submit"
+            fullWidth
+            variant="contained"
+            sx={{
+              mt: 3,
+              mb: 2,
+              bgcolor: "var(--accent-color)",
+              color: "var(--on-accent)",
+            }}
+          >
+            Sign In
+          </Button>
+          <Snackbar
+            anchorOrigin={{ vertical, horizontal }}
+            open={open}
+            autoHideDuration={5000}
+            onClose={handleClose}
+            message={error}
+            action={action}
+            ContentProps={{
+              sx: {
+                backgroundColor: "var(--transparent-bg)",
+              },
+            }}
+          />
         </Box>
-      </Container>
-    </ThemeProvider>
+      </Box>
+    </Container>
   );
 }

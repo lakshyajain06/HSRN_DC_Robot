@@ -1,4 +1,7 @@
 // import ReactDOM from "react-dom/client";
+import "./styles/var.css";
+import theme from "./constants/theme";
+import { ThemeProvider } from "@mui/material/styles";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { useState, useEffect } from "react";
 import ControllerPage from "./pages/ControllerPage";
@@ -71,48 +74,50 @@ function App() {
     // Routing, default page is sign in page
     // Note: Reloading is buggy, TODO
     <BrowserRouter>
-      {!corelinkReady ? null : (
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <SignInPage
-                connection={connection}
-                updateConnection={updateConnection}
-              />
-            }
-          />
-          {/* <Route path = "/signup" element={<SignUpPage connection={connection} updateConnection={updateConnection}/>} /> */}
-          <Route
-            path="/prelanding"
-            element={
-              <PreLandingPage
-                connection={connection}
-                updateConnection={updateConnection}
-              />
-            }
-          />
-          <Route
-            path="/landing"
-            element={
-              <LandingPage
-                connection={connection}
-                updateConnection={updateConnection}
-              />
-            }
-          />
-          <Route
-            path="/controller"
-            element={
-              <ControllerPage
-                connection={connection}
-                updateConnection={updateConnection}
-              />
-            }
-          />
-          <Route path="*" element={<NoPage />} />
-        </Routes>
-      )}
+      <ThemeProvider theme={theme}>
+        {!corelinkReady ? null : (
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <SignInPage
+                  connection={connection}
+                  updateConnection={updateConnection}
+                />
+              }
+            />
+            {/* <Route path = "/signup" element={<SignUpPage connection={connection} updateConnection={updateConnection}/>} /> */}
+            <Route
+              path="/prelanding"
+              element={
+                <PreLandingPage
+                  connection={connection}
+                  updateConnection={updateConnection}
+                />
+              }
+            />
+            <Route
+              path="/landing"
+              element={
+                <LandingPage
+                  connection={connection}
+                  updateConnection={updateConnection}
+                />
+              }
+            />
+            <Route
+              path="/controller"
+              element={
+                <ControllerPage
+                  connection={connection}
+                  updateConnection={updateConnection}
+                />
+              }
+            />
+            <Route path="*" element={<NoPage />} />
+          </Routes>
+        )}
+      </ThemeProvider>
     </BrowserRouter>
   );
 }

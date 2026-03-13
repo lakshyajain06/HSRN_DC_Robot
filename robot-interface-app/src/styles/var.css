@@ -1,0 +1,19 @@
+:root {
+  --bg-body: #ffede3;
+  --primary-color: #57068c;
+  --secondary-color: #f09912;
+  --tertiary-color: #0bb673;
+
+  --accent-color: #57068c; /* NYU Purple */
+  --on-accent: #ffffff; /* White text on NYU Purple */
+  --muted: #cccccc;
+  --light: #ffffff;
+
+  --text-main: #000000;
+  --text-muted: #666666;
+  --text-bright: #ffffff;
+  --text-dark: #2c024a;
+  --nyu-purple: #57068c;
+
+  --transparent-bg: rgba(255, 255, 255, 0.5);
+}
