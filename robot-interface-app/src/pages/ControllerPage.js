@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { Joystick } from "react-joystick-component";
 import Grid from "@mui/material/Grid";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import KeyboardVoiceIcon from "@mui/icons-material/KeyboardVoice";
 import MicOffIcon from "@mui/icons-material/MicOff";
 import VideocamIcon from "@mui/icons-material/Videocam";
@@ -133,16 +134,41 @@ function ControllerPageContent({ connection, updateConnection }) {
   };
 
   return (
-    <Box height="100vh">
-      <div className="maindiv">
+    <Box
+      height="100vh"
+      backgroundColor="var(--dark)"
+      px={4}
+      py={12}
+      position="relative"
+    >
+      <Box
+        position="fixed"
+        top={0}
+        left={0}
+        backgroundColor="var(--high-transparent-white)"
+        color="var(--text-bright)"
+        sx={{
+          display: "flex",
+          flexDirection: "row",
+          gap: 4,
+          alignItems: "center",
+          py: 2,
+          px: 4,
+          width: "100%",
+          boxSizing: "border-box",
+        }}
+      >
         Workspace Name : {workspace}
-        <div id="controls">
+        <Box id="controls" sx={{ display: "flex" }}>
           {/* <div id='dock' className='button'>Dock</div>
         <div id='undock' className='button'>Restart</div> */}
-          <div id="mirror" className="button" onClick={applyStyle}>
+          <Button id="mirror" variant="contained" onClick={applyStyle}>
             Mirror Video
-          </div>
-        </div>
+          </Button>
+        </Box>
+      </Box>
+
+      <div className="maindiv">
         <Grid container spacing={3}>
           <Grid item xs={4}>
             <React.Fragment key="myVideo">
@@ -186,9 +212,11 @@ function ControllerPageContent({ connection, updateConnection }) {
             <>
               {videoStreamList.map((obj, i) => {
                 return (
-                  <React.Fragment key={obj.streamID}>
-                    {renderMediaComponent(obj.streamID, obj.user, i)}
-                  </React.Fragment>
+                  <Grid item xs={4}>
+                    <React.Fragment key={obj.streamID}>
+                      {renderMediaComponent(obj.streamID, obj.user, i)}
+                    </React.Fragment>
+                  </Grid>
                 );
               })}
             </>
@@ -204,12 +232,11 @@ function ControllerPageContent({ connection, updateConnection }) {
             position: "fixed",
             top: 16,
             right: 16,
-            // width: 300,
             p: 2,
             zIndex: 1300, // stay on top
           }}
         >
-          <Paper elevation={4} sx={{ p: 2 }}>
+          <Paper elevation={4} sx={{ p: 2, borderRadius: 2 }}>
             <Typography variant="h6" gutterBottom>
               Motor Controls
             </Typography>
@@ -261,11 +288,14 @@ function ControllerPageContent({ connection, updateConnection }) {
 
       <Box
         position="fixed"
-        width="100vw"
         bottom={0}
-        backgroundColor="grey"
+        left={0}
+        backgroundColor="var(--high-transparent-white)"
         sx={{
-          p: 3,
+          py: 2,
+          px: 4,
+          width: "100%",
+          boxSizing: "border-box",
         }}
       >
         <Grid
@@ -274,20 +304,20 @@ function ControllerPageContent({ connection, updateConnection }) {
           justifyContent="space-between"
           alignItems="center"
         >
-          <Grid item sx={{ ml: 4 }}>
+          <Grid item>
             <Grid container spacing={7}>
               <Grid item>
                 <IconButton
                   onClick={toggleAudio}
                   sx={{
-                    bgcolor: "darkgrey",
-                    "&:hover": { bgcolor: "lightgrey" },
+                    bgcolor: "var(--dark-muted)",
+                    "&:hover": { bgcolor: "var(--muted)" },
                   }}
                 >
                   {isAudioOn ? (
-                    <KeyboardVoiceIcon sx={{ color: "white" }} />
+                    <KeyboardVoiceIcon sx={{ color: "var(--text-bright)" }} />
                   ) : (
-                    <MicOffIcon sx={{ color: "white" }} />
+                    <MicOffIcon sx={{ color: "var(--text-bright)" }} />
                   )}
                 </IconButton>
               </Grid>
@@ -295,60 +325,47 @@ function ControllerPageContent({ connection, updateConnection }) {
                 <IconButton
                   onClick={toggleVideo}
                   sx={{
-                    bgcolor: "darkgrey",
-                    "&:hover": { bgcolor: "lightgrey" },
+                    bgcolor: "var(--dark-muted)",
+                    "&:hover": { bgcolor: "var(--muted)" },
                   }}
                 >
                   {isVideoOn ? (
-                    <VideocamIcon sx={{ color: "white" }} />
+                    <VideocamIcon sx={{ color: "var(--text-bright)" }} />
                   ) : (
-                    <VideocamOffIcon sx={{ color: "white" }} />
+                    <VideocamOffIcon sx={{ color: "var(--text-bright)" }} />
                   )}
                 </IconButton>
               </Grid>
               <Grid item>
                 <IconButton
                   onClick={handleEndCall}
-                  sx={{ bgcolor: "red", "&:hover": { bgcolor: "#FFCCCB" } }}
+                  sx={{ bgcolor: "red", "&:hover": { bgcolor: "#ff6c69" } }}
                 >
                   <CallEndIcon sx={{ color: "white" }} />
                 </IconButton>
               </Grid>
             </Grid>
           </Grid>
-          <Grid></Grid>
-          <Grid item>
-            <Box
-              sx={{
-                mr: 15,
-                display: "flex",
-                flexDirection: "row-reverse",
-              }}
-            >
-              <Grid container spacing={3}>
-                <Grid item xs={8}>
-                  <Box
-                    width="10vw"
-                    sx={{
-                      mt: 3,
-                    }}
-                  >
-                    Battery: 100%
-                  </Box>
-                </Grid>
-                <Grid item xs={4}>
-                  <Joystick
-                    start={handleStart}
-                    move={handleMove}
-                    stop={handleStop}
-                    pos={displayInput}
-                    size={75}
-                  />
-                </Grid>
-              </Grid>
-            </Box>
-            {SnackbarComponent}
-          </Grid>
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 2,
+            }}
+          >
+            <Typography color="var(--text-bright)">Battery: XX%</Typography>
+            <Grid item xs={4}>
+              <Joystick
+                start={handleStart}
+                move={handleMove}
+                stop={handleStop}
+                pos={displayInput}
+                size={75}
+              />
+            </Grid>
+          </Box>
+          {SnackbarComponent}
         </Grid>
       </Box>
     </Box>

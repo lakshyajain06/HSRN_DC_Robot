@@ -108,7 +108,7 @@ export default function LandingPage({ connection, updateConnection }) {
       position="relative"
       sx={{
         p: { xs: 4, sm: 12 },
-        pt: { xs: 18, sm: 18 },
+        pt: { xs: 18, sm: 16 },
       }}
     >
       {/* Header Section */}
@@ -158,10 +158,7 @@ export default function LandingPage({ connection, updateConnection }) {
         </Box>
       ) : (
         <>
-          <Typography variant="subtitle1" sx={{ mb: 3, fontWeight: 600 }}>
-            There are no active meetings at this time. Create a meeting below.
-          </Typography>
-          {activeWorkspaces.length > 0 && (
+          {activeWorkspaces && activeWorkspaces.length > 0 ? (
             <Box sx={{ mb: 3 }}>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                 Active meetings:
@@ -178,6 +175,10 @@ export default function LandingPage({ connection, updateConnection }) {
                 ))}
               </Stack>
             </Box>
+          ) : (
+            <Typography variant="subtitle1" sx={{ mb: 3, fontWeight: 600 }}>
+              There are no active meetings at this time. Create a meeting below.
+            </Typography>
           )}
         </>
       )}

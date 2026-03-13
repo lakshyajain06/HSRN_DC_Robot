@@ -6,9 +6,10 @@
 
   --accent-color: #57068c; /* NYU Purple */
   --on-accent: #ffffff; /* White text on NYU Purple */
-  --muted: #cccccc;
+  --muted: #cac9cc;
+  --dark-muted: #a4a1a7;
   --light: #ffffff;
-
+  --dark: #3a383d;
   --text-main: #060101;
   --text-muted: #7f7c84;
   --text-bright: #ffffff;
@@ -16,5 +17,7 @@
   --nyu-purple: #57068c;
 
   --transparent-bg: rgba(255, 255, 255, 0.5);
+  --high-transparent-white: rgba(255, 255, 255, 0.2);
   --transparent-white: rgba(255, 255, 255, 0.9);
+  --transparent-black: rgba(0, 0, 0, 0.5);
 }
