@@ -1,7 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import corelink from "../corelink.lib";
-import "../styles/App.css";
 import { saveCorelinkCredentials } from "../utils/corelinkUtils";
 
 // MUI Imports

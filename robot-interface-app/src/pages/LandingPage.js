@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import "../styles/LandingPage.css"
 import CreateMeetingModal from "../components/modals/CreateMeetingModal"
 import JoinMeetingModal from "../components/modals/JoinMeetingModal"
 import Typography from '@mui/material/Typography';
@@ -11,7 +10,6 @@ import PeopleIcon from '@mui/icons-material/People';
 import corelink from "../corelink.lib"   // added import
 import { clearCorelinkCredentials } from '../utils/corelinkUtils';
 import { MEETING_WORKSPACES, VIDEO_TYPE } from '../constants/corelink_const';
-
 
 export default function LandingPage( {connection, updateConnection} ){
     
