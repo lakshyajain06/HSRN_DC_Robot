@@ -4,8 +4,8 @@ import { VIDEO_W, VIDEO_H } from "../constants/corelink_const";
 const useCanvas = () => {
   const VIDEO_WPX = `${VIDEO_W}px`;
   const VIDEO_HPX = `${VIDEO_H}px`;
-  const colorA = "#a4a1a7";
-  const colorB = "#FEC9A0";
+  const colorA = "#f9c7f4";
+  const colorB = "#a4a1a7";
   const ratio = window.devicePixelRatio || 1;
 
   const initContext = useCallback((canvas) => {

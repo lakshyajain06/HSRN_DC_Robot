@@ -159,11 +159,20 @@ function ControllerPageContent({ connection, updateConnection }) {
           boxSizing: "border-box",
         }}
       >
-        Workspace Name{' : '}{workspace}
+        Workspace Name{" : "}
+        {workspace}
         <Box id="controls" sx={{ display: "flex" }}>
           {/* <div id='dock' className='button'>Dock</div>
         <div id='undock' className='button'>Restart</div> */}
-          <Button id="mirror" variant="contained" onClick={applyStyle}>
+          <Button
+            id="mirror"
+            variant="contained"
+            onClick={applyStyle}
+            sx={{
+              backgroundColor: "var(--secondary-color)",
+              "&:hover": { backgroundColor: "var(--dark-secondary)" },
+            }}
+          >
             Mirror Video
           </Button>
         </Box>
@@ -312,7 +321,7 @@ function ControllerPageContent({ connection, updateConnection }) {
                   onClick={toggleAudio}
                   sx={{
                     bgcolor: "var(--dark-muted)",
-                    "&:hover": { bgcolor: "var(--muted)" },
+                    "&:hover": { bgcolor: "var(--dark)" },
                   }}
                 >
                   {isAudioOn ? (
@@ -327,7 +336,7 @@ function ControllerPageContent({ connection, updateConnection }) {
                   onClick={toggleVideo}
                   sx={{
                     bgcolor: "var(--dark-muted)",
-                    "&:hover": { bgcolor: "var(--muted)" },
+                    "&:hover": { bgcolor: "var(--dark)" },
                   }}
                 >
                   {isVideoOn ? (
@@ -340,7 +349,10 @@ function ControllerPageContent({ connection, updateConnection }) {
               <Grid item>
                 <IconButton
                   onClick={handleEndCall}
-                  sx={{ bgcolor: "red", "&:hover": { bgcolor: "#ff6c69" } }}
+                  sx={{
+                    bgcolor: "red",
+                    "&:hover": { bgcolor: "var(--alert)" },
+                  }}
                 >
                   <CallEndIcon sx={{ color: "white" }} />
                 </IconButton>
@@ -363,6 +375,7 @@ function ControllerPageContent({ connection, updateConnection }) {
                 stop={handleStop}
                 pos={displayInput}
                 size={75}
+                stickColor="var(--accent-color)"
               />
             </Grid>
           </Box>

@@ -135,19 +135,17 @@ export default function LandingPage({ connection, updateConnection }) {
             alt="NYU Logo"
             style={{ height: 30, marginRight: 18 }}
           />
-          <Typography variant="h5">
-            Welcome,{" "}
-            <span style={{ color: "var(--secondary-color)" }}>
-              {connection.user}
-            </span>
-            !
-          </Typography>
         </Box>
-        {/* Welcome Section */}
-        <Button variant="outlined" color="error" onClick={handleSignOut}>
-          Sign Out
-        </Button>
+        <Box display="flex" alignItems="center" gap={4}>
+          <Typography color="var(--accent-color)">
+            {connection.user.toUpperCase()}
+          </Typography>
+          <Button variant="outlined" color="error" onClick={handleSignOut}>
+            Sign Out
+          </Button>
+        </Box>
       </Box>
+
       {/* Active meetings summary */}
       {loading ? (
         <Box display="flex" alignItems="center" gap={1} mb={3}>
