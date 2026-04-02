@@ -1,0 +1,20 @@
+version: "3.9"
+
+services:
+  mlx90640_ros:
+    image: ros:humble-ros-base
+    container_name: mlx90640_container
+    privileged: true
+    network_mode: "host"
+    environment:
+      - DISPLAY=${DISPLAY}
+      - ROS_DOMAIN_ID=7
+    devices:
+      - "/dev/i2c-1:/dev/i2c-1"
+    volumes:
+      - ./:/ws/mlx90640-library
+    working_dir: /ws/mlx90640-library
+    command: bash
+
+
+#22.04

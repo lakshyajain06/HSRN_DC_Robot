@@ -3,7 +3,7 @@
 
 // constructor for the CorelinkInterface class
 CorelinkInterface::CorelinkInterface() 
-    : heartbeatRunning(false), heartbeatCounter(0) {}
+    : heartbeatRunning(false), heartbeatCounter(0), videoStreamRunning(false) {}
 
 void CorelinkInterface::setRosInterfacePointer(RosInterface* ptr)
 {
@@ -66,12 +66,14 @@ void CorelinkInterface::createControlChannel()
                         addOnUpdateHandler();
                         createReceiver();
                         createSender();
+                        createThermalSender();
                     }
     );
 }
 
 void CorelinkInterface::disconnectControlChannel() {
     stopHeartbeat();
+    thermalSenderReady.store(false);
     client.request(controlChannelId,
                     corelink::client::corelink_functions::disconnect,
                     std::make_shared<corelink::client::request_response::requests::disconnect_streams_request>(),
@@ -345,40 +347,41 @@ void CorelinkInterface::sendHeartbeat()
     sendData(std::move(data), std::move(headers));
 }
 
-void CorelinkInterface::createVideoSender()
+void CorelinkInterface::createThermalSender()
 {
-    auto create_video_sender_request = std::make_shared<
+    auto create_thermal_sender_request = std::make_shared<
             corelink::client::request_response::requests::modify_sender_stream_request>(
             corelink::core::network::constants::protocols::udp
     );
 
-    create_video_sender_request->alert = true;
-    create_video_sender_request->echo = true;
-    create_video_sender_request->workspace = workspace;
-    create_video_sender_request->stream_type = "['" + videoStreamType + "']\n";
+    create_thermal_sender_request->alert = true;
+    create_thermal_sender_request->echo = true;
+    create_thermal_sender_request->workspace = workspace;
+    create_thermal_sender_request->stream_type = "['" + thermalStreamType + "']\n";
 
-    create_video_sender_request->on_error = [](
+    create_thermal_sender_request->on_error = [](
             corelink::core::network::channel_id_type channel_id,
             corelink::in<std::string> err)
     {
-        std::cerr << "Error while sending video data on channel ID: " << channel_id << " Error: " << err << "\n";
+        std::cerr << "Error while sending thermal data on channel ID: " << channel_id << " Error: " << err << "\n";
     };
 
-    create_video_sender_request->on_init = [this](corelink::core::network::channel_id_type dataChannelId)
+    create_thermal_sender_request->on_init = [this](corelink::core::network::channel_id_type dataChannelId)
     {
-        videoSenderChannelId = dataChannelId;
-        std::cout << "Video sender channel ID " << videoSenderChannelId << " is set up.\n";
+        thermalSenderChannelId = dataChannelId;
+        thermalSenderReady.store(true);
+        std::cout << "Thermal Corelink sender channel ID " << thermalSenderChannelId << " is set up.\n";
     };
 
     client.request(
             controlChannelId,
             corelink::client::corelink_functions::create_sender,
-            create_video_sender_request,
-            [this](corelink::core::network::channel_id_type controlChannelId,
-               corelink::in<std::string> msg,
-               corelink::in<std::shared_ptr<corelink::client::request_response::responses::corelink_server_response_base>> response)
+            create_thermal_sender_request,
+            [](corelink::core::network::channel_id_type /*controlChannelId*/,
+               corelink::in<std::string> /*msg*/,
+               corelink::in<std::shared_ptr<corelink::client::request_response::responses::corelink_server_response_base>> /*response*/)
             {
-                std::cout << "Create video sender request completed!\n";
+                std::cout << "Create thermal sender request completed!\n";
             }
     );
 }
@@ -419,7 +422,7 @@ void CorelinkInterface::startVideoStreaming(const std::string& streamUrl)
             if (videoCap.read(frame)) {
                 framesRead++;
                 if (!frame.empty()) {
-                    sendVideoFrame(frame);
+                    sendThermalFrame(frame);
                 } else {
                     std::cerr << "️ Video Stream: Warning: Received empty frame #" << framesRead << " from stream" << std::endl;
                 }
@@ -452,13 +455,17 @@ void CorelinkInterface::stopVideoStreaming()
     std::cout << "Video streaming stopped\n";
 }
 
-void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
+void CorelinkInterface::sendThermalFrame(const cv::Mat& frame_bgr)
 {
+    if (!thermalSenderReady.load()) {
+        return;
+    }
+
     static int frameCount = 0;
     frameCount++;
     
     cv::Mat resizedFrame;
-    cv::resize(frame, resizedFrame, cv::Size(400, 300)); // VIDEO_W x VIDEO_H
+    cv::resize(frame_bgr, resizedFrame, cv::Size(400, 300));
     
     std::vector<uchar> buffer;
     std::vector<int> compression_params;
@@ -470,18 +477,18 @@ void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
         
         corelink::utils::json headers;
         headers.append("content-type", std::string("image/webp"));
-        headers.append("type", std::string("video"));
+        headers.append("type", std::string("thermal"));
         
-        std::cout << " Video Stream: Frame #" << frameCount 
-                  << " sent to frontend - Size: " << data.size() 
-                  << " bytes, Channel: " << videoSenderChannelId << std::endl;
+        std::cout << "Thermal stream: frame #" << frameCount
+                  << " sent — " << data.size()
+                  << " bytes, channel " << thermalSenderChannelId << std::endl;
         
         client.send_data(
-            videoSenderChannelId,
+            thermalSenderChannelId,
             std::move(data),
             std::move(headers)
         );
     } else {
-        std::cerr << " Video Stream: Failed to encode frame #" << frameCount << " as WebP" << std::endl;
+        std::cerr << "Thermal stream: WebP encode failed for frame #" << frameCount << std::endl;
     }
 }

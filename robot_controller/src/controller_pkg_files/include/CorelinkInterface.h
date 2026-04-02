@@ -45,10 +45,11 @@ public:
     void stopHeartbeat();
     void sendHeartbeat();
 
-    void createVideoSender();
+    /** Called after control channel auth; creates the thermal-image Corelink sender. */
+    void createThermalSender();
     void startVideoStreaming(const std::string& streamUrl = "tcp://host.docker.internal:8080");
     void stopVideoStreaming();
-    void sendVideoFrame(const cv::Mat& frame);
+    void sendThermalFrame(const cv::Mat& frame_bgr);
 
 private:
 
@@ -74,9 +75,10 @@ private:
     std::atomic<bool> heartbeatRunning;
     int heartbeatCounter;
     
-    // Video Streaming 
-    corelink::core::network::channel_id_type videoSenderChannelId;
-    std::string videoStreamType = "browser-video";  
+    // Thermal image streaming (ROS thermal node -> Corelink -> receivers)
+    corelink::core::network::channel_id_type thermalSenderChannelId{};
+    std::atomic<bool> thermalSenderReady{false};
+    std::string thermalStreamType = "thermal-image";
     std::thread videoStreamThread;
     std::atomic<bool> videoStreamRunning;
     cv::VideoCapture videoCap;

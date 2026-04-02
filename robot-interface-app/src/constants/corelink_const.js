@@ -11,6 +11,3 @@ export const ROBOT_CONTROL_TYPE = 'robot-control';
 
 export const VIDEO_W = 400;
 export const VIDEO_H = 300;
-
-export const ROBOT_USER_1 = "Testuser";
-export const ROBOT_USER_2 = "RobotController";

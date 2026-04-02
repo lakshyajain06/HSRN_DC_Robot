@@ -24,13 +24,21 @@ find_package( OpenCV REQUIRED )
 
 include_directories(include /usr/include/LibSerial)
 include_directories( ${OpenCV_INCLUDE_DIRS} )
+set(CORELINK_INCLUDE_FALLBACK "/robot/corelink-client/cpp/include")
 
 add_executable( corelink-controller 
   src/RobotControllerMain.cpp 
   src/CorelinkInterface.cpp 
   src/RosInterface.cpp 
-  src/CameraNode.cpp
-  src/CommonCamFunc.cpp
+  src/ThermalCameraNode.cpp
+  src/mlx/MLX90640_API.cpp
+  src/mlx/MLX90640_LINUX_I2C_Driver.cpp
+)
+add_executable(thermal_camera_node
+  src/thermal_camera_node_main.cpp
+  src/ThermalCameraNode.cpp
+  src/mlx/MLX90640_API.cpp
+  src/mlx/MLX90640_LINUX_I2C_Driver.cpp
 )
 
 add_executable(motor-controller src/Motor.cpp src/MotorController.cpp src/SerialMotorCommunicator.cpp)
@@ -43,6 +51,12 @@ endif ()
 
 ament_target_dependencies(corelink-controller rclcpp geometry_msgs sensor_msgs robot_controller_interfaces)
 ament_target_dependencies(motor-controller rclcpp robot_controller_interfaces)
+ament_target_dependencies(thermal_camera_node
+  rclcpp
+  sensor_msgs
+  geometry_msgs
+  robot_controller_interfaces
+)
 
 target_compile_definitions(corelink-controller PUBLIC
         CORELINK_USE_TCP
@@ -53,14 +67,17 @@ target_compile_definitions(corelink-controller PUBLIC
 )
 
 # Add the include paths that are needed
-target_include_directories(corelink-controller
-        PUBLIC "${PROJECT_SOURCE_DIR}"
-        PUBLIC "${CORELINK_CPP_INC_PATH}"
-        PUBLIC "${CORELINK_ASIO_CPP_PATH}"
-        PUBLIC "${CORELINK_RAPID_JSON_CPP_PATH}"
-        PUBLIC "${CORELINK_LWS_INCLUDE_PATH}"
-        PUBLIC "${CORELINK_OPENSSL_INCLUDE_PATH}"
+target_include_directories(corelink-controller PUBLIC
+  "${PROJECT_SOURCE_DIR}"
+  "${PROJECT_SOURCE_DIR}/include"
+  "${CORELINK_CPP_INC_PATH}"
+  "${CORELINK_INCLUDE_FALLBACK}"
+  "${CORELINK_ASIO_CPP_PATH}"
+  "${CORELINK_RAPID_JSON_CPP_PATH}"
+  "${CORELINK_LWS_INCLUDE_PATH}"
+  "${CORELINK_OPENSSL_INCLUDE_PATH}"
 )
+
 
 # Add the paths for libraries to be linked
 target_link_directories(corelink-controller
@@ -90,6 +107,7 @@ target_link_libraries(motor-controller serial)
 install(TARGETS
   motor-controller
   corelink-controller
+  thermal_camera_node
   DESTINATION lib/${PROJECT_NAME})
 
 ament_package()
