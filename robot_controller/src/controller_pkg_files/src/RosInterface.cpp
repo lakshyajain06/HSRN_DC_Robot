@@ -1,6 +1,6 @@
 #include "RosInterface.h"
 
-RosInterface::RosInterface() : Node("create3_controller", rclcpp::NodeOptions().use_intra_process_comms(true)) 
+RosInterface::RosInterface() : Node("create3_controller", rclcpp::NodeOptions().use_intra_process_comms(true))
 {
     corelink_.setRosInterfacePointer(this);
     corelink_.createControlChannel();
@@ -21,6 +21,17 @@ RosInterface::RosInterface() : Node("create3_controller", rclcpp::NodeOptions().
         "cam_data",
         rclcpp::SensorDataQoS(),
         std::bind(&RosInterface::camera_subscribe_callback, this, std::placeholders::_1));
+
+	rclcpp::QoS audio_qos(10);
+	audio_qos.durability_volatile();
+	audio_qos.reliable();
+
+    audioSubscriber_ = this->create_subscription<std_msgs::msg::UInt8MultiArray>(
+        "/audio_data",
+        audio_qos,
+        std::bind(&RosInterface::audio_subscribe_callback, this, std::placeholders::_1)
+    );
+
 }
 
 RosInterface::~RosInterface()
@@ -61,4 +72,9 @@ void RosInterface::camera_subscribe_callback(sensor_msgs::msg::Image::ConstShare
           const_cast<unsigned char *>(msg->data.data()));
 
     corelink_.sendVideoFrame(cv_mat);
+}
+
+void RosInterface::audio_subscribe_callback(std_msgs::msg::UInt8MultiArray::SharedPtr msg)
+{
+  		corelink_.sendAudioData(msg->data);
 }

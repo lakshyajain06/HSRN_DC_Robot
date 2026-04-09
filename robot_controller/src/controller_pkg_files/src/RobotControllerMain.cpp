@@ -1,6 +1,7 @@
 #include "CorelinkInterface.h"
 #include "RosInterface.h"
 #include "CameraNode.h"
+#include "AudioNode.h"
 #include <chrono>
 #include <thread>
 #include <cstdlib>
@@ -34,6 +35,11 @@ int main(int argc, char * argv[])
     } else {
         std::cout << "Camera node disabled - audio-only mode" << std::endl;
     }
+
+    auto audio_node = std::make_shared<AudioNode>();
+    executor.add_node(audio_node);
+    std::cout << "Audio node enabled" << std::endl;
+
 
     std::cout << "Program running ..." << std::endl;
     

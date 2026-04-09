@@ -18,21 +18,24 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(robot_controller_interfaces REQUIRED)
 find_package( OpenCV REQUIRED )
+find_package(ALSA REQUIRED)
 
 
 include_directories(include /usr/include/LibSerial)
 include_directories( ${OpenCV_INCLUDE_DIRS} )
 
 add_executable( corelink-controller 
-  src/RobotControllerMain.cpp 
-  src/CorelinkInterface.cpp 
-  src/RosInterface.cpp 
-  src/CameraNode.cpp
-  src/CommonCamFunc.cpp
-  src/AudioCaptureTCP.cpp
-  src/AudioEncoder.cpp
+        src/RobotControllerMain.cpp
+        src/CorelinkInterface.cpp
+        src/RosInterface.cpp
+        src/CameraNode.cpp
+        src/CommonCamFunc.cpp
+        src/AudioCaptureTCP.cpp
+        src/AudioEncoder.cpp
+        src/AudioNode.cpp
 )
 
 add_executable(motor-controller src/Motor.cpp src/MotorController.cpp src/SerialMotorCommunicator.cpp)
@@ -43,7 +46,7 @@ if (EXISTS "${PROJECT_SOURCE_DIR}/.env")
 endif ()
 
 
-ament_target_dependencies(corelink-controller rclcpp geometry_msgs sensor_msgs robot_controller_interfaces)
+ament_target_dependencies(corelink-controller rclcpp geometry_msgs sensor_msgs std_msgs robot_controller_interfaces)
 ament_target_dependencies(motor-controller rclcpp robot_controller_interfaces)
 
 target_compile_definitions(corelink-controller PUBLIC
@@ -80,6 +83,7 @@ target_link_libraries(corelink-controller
     libcrypto.so
     ${OpenCV_LIBS}
     opus
+    ALSA::ALSA
 )
 
 set_target_properties(corelink-controller PROPERTIES

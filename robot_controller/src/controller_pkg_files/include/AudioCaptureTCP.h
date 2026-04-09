@@ -36,6 +36,8 @@ public:
     unsigned int getSampleRate() const { return sampleRate_; }
     unsigned int getChannels() const { return channels_; }
 
+    std::vector<int16_t> read_blocking();
+
 private:
     void captureLoop();
 

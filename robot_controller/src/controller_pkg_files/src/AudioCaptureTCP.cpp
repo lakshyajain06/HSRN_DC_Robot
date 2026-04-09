@@ -83,6 +83,7 @@ bool AudioCaptureTCP::init(const std::string& host,
     return true;
 }
 
+/*
 bool AudioCaptureTCP::start(std::function<void(const std::vector<int16_t>&)> callback)
 {
     if (!initialized_) {
@@ -101,20 +102,16 @@ bool AudioCaptureTCP::start(std::function<void(const std::vector<int16_t>&)> cal
     captureThread_ = std::thread(&AudioCaptureTCP::captureLoop, this);
 
     return true;
-}
+}*/
 
 void AudioCaptureTCP::stop()
 {
-    if (!capturing_.load()) {
-        return;
+    if (sockfd_ >= 0) {
+        shutdown(sockfd_, SHUT_RDWR);
+        close(sockfd_);
+        sockfd_ = -1;
     }
-
-    capturing_.store(false);
-
-    if (captureThread_.joinable()) {
-        captureThread_.join();
-    }
-
+    initialized_ = false;
     std::cout << "TCP audio capture stopped\n";
 }
 
@@ -168,4 +165,37 @@ void AudioCaptureTCP::captureLoop()
     }
 
     std::cout << "TCP audio capture thread stopped\n";
+}
+
+std::vector<int16_t> AudioCaptureTCP::read_blocking()
+{
+    if (!initialized_ || sockfd_ < 0) {
+        return {};
+    }
+
+    std::vector<int16_t> buffer(framesPerPeriod_ * channels_);
+    size_t bytesToRead = buffer.size() * sizeof(int16_t);
+    ssize_t totalBytesRead = 0;
+
+    while (totalBytesRead < (ssize_t)bytesToRead) {
+        ssize_t bytesRead = recv(sockfd_,
+                                 ((char*)buffer.data()) + totalBytesRead,
+                                 bytesToRead - totalBytesRead,
+                                 0);
+
+        if (bytesRead < 0) {
+          	std::cerr << "Stopped or failure.";
+            return {};
+        }
+        else if (bytesRead == 0) {
+            std::cerr << "TCP connection closed by host\n";
+            stop();
+            return {};
+        }
+        else {
+            totalBytesRead += bytesRead;
+        }
+    }
+
+    return buffer;
 }

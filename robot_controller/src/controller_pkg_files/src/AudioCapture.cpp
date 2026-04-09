@@ -1,6 +1,8 @@
 #include "AudioCapture.h"
 #include <iostream>
 #include <cstring>
+#include <alsa/asoundlib.h>
+
 
 AudioCapture::AudioCapture()
     : captureHandle_(nullptr)
@@ -54,7 +56,7 @@ bool AudioCapture::init(const std::string& deviceName,
     if (rc < 0) {
         std::cerr << "Unable to set buffer size: " << snd_strerror(rc) << "\n";
     }
-    
+
     // Interleaved mode
     snd_pcm_hw_params_set_access(captureHandle_, params, 
 
