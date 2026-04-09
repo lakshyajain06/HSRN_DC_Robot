@@ -26,6 +26,7 @@ const useAV = (user, workspace, showSnackbar) => {
   const captureInterval = useRef(null);
   const audioCtx = useRef(null);
   const audioNode = useRef(null);
+  const audioStreamRef = useRef(null);
   const canvasListRef = useRef([]);
   const contextListRef = useRef([]);
   const statusListRef = useRef([]);
@@ -59,6 +60,7 @@ const useAV = (user, workspace, showSnackbar) => {
       audioCtx.current = new AudioContext({ sampleRate: 48000 });
       await audioCtx.current.audioWorklet.addModule('/AudioProcessor.js');
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioStreamRef.current = stream;
       const micSource = audioCtx.current.createMediaStreamSource(stream);
       audioNode.current = new AudioWorkletNode(audioCtx.current, 'audio-processor');
       micSource.connect(audioNode.current);
@@ -74,10 +76,21 @@ const useAV = (user, workspace, showSnackbar) => {
   }, [audioSenderID, sendAudio, isStreaming]);
 
   const unloadAV = useCallback(async () => {
-    videoRef.current.srcObject?.getTracks().forEach(track => track.stop());
-    await audioCtx.current?.close();
+    clearInterval(captureInterval.current);
+    captureInterval.current = null;
+
+    videoRef.current?.srcObject?.getTracks().forEach(track => track.stop());
+    if (videoRef.current) videoRef.current.srcObject = null;
+
+    audioStreamRef.current?.getTracks().forEach(track => track.stop());
+    audioStreamRef.current = null;
+
     audioNode.current?.disconnect();
-  });
+    audioNode.current = null;
+
+    await audioCtx.current?.close();
+    audioCtx.current = null;
+  }, []);
 
   useEffect(() => {
     if (!initAV && videoSenderID && audioSenderID) {
