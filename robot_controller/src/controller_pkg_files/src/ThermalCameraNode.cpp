@@ -28,7 +28,6 @@ ThermalCameraNode::ThermalCameraNode()
   MLX90640_ExtractParameters(ee, &mlx_params_);
 
   temps_.resize(PIXELS);
-  rgba_.resize(static_cast<size_t>(PIXELS) * 4);
 
   pub_ = this->create_publisher<sensor_msgs::msg::Image>(
       "/thermal_cam_data",
