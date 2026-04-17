@@ -135,9 +135,13 @@ const useCorelink = ({
           // Allow robot streams (Testuser) OR different users
           const isRobotStream =
             stream.user === 'Testuser' || stream.user === 'RobotController';
-          const shouldProcess =
+          /*const shouldProcess =
             (isVideoType || isAudioType || isRobotAudioType || isRobotControlType) &&
-            (stream.user !== user || isRobotStream);
+            (stream.user !== user || isRobotStream);*/
+          const shouldProcess =
+              isRobotAudioType ||
+              isRobotControlType ||
+              ((isVideoType || isAudioType) && stream.user !== user);
 
 
           if (shouldProcess && stream.streamID) {
@@ -329,6 +333,8 @@ const useCorelink = ({
         let heartbeatCount = 0;
 
         corelink.on('data', (streamID, data, header) => {
+          console.log(`📡 [RAW DATA DETECTED] Stream: ${streamID} | Header:`, header);
+
           // Reduce log spam - only log audio every 200 packets and heartbeats every 5
           const isAudio = header?.type === 'audio';
           const isHeartbeat = header?.heartbeat === 'true';

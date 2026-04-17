@@ -91,6 +91,12 @@ const useRobotAudio = () => {
     try {
       // Decode Opus packet to PCM
       const decoded = await opusDecoderRef.current.decodeFrame(opusData);
+
+      if (decoded && decoded.channelData) {
+        // Look at the first 10 samples of the decoded audio wave
+        const samples = decoded.channelData[0].slice(0, 10);
+        console.log("[Audio Wave Test]:", samples);
+      }
       
       if (!decoded || !decoded.channelData || decoded.channelData.length === 0) {
         console.error('[RobotAudio] Decoding returned empty data');
