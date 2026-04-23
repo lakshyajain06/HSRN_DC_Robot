@@ -13,6 +13,7 @@ import {
   VIDEO_H,
   ROBOT_USER_1,
   ROBOT_USER_2,
+  IS_TESTING,
 } from "../constants/corelink_const";
 
 const useCorelink = ({
@@ -41,6 +42,8 @@ const useCorelink = ({
   } = useMeeting();
 
   const { setNameCanvasB } = useCanvas();
+
+  const { sendToTesting } = useTesting();
 
   const videoStreamListRef = useRef(videoStreamList);
   const audioStreamListRef = useRef(audioStreamList);
@@ -475,16 +478,25 @@ const useCorelink = ({
 
         corelink.on("data", (streamID, data, header) => {
           // Log ALL data received for debugging
-          console.log("=== DATA EVENT FIRED ===");
-          console.log("StreamID:", streamID);
-          console.log("Header:", header);
-          console.log("Data size:", data.byteLength);
-          console.log(
-            "Header keys:",
-            header ? Object.keys(header) : "no header",
-          );
+          // console.log("=== DATA EVENT FIRED ===");
+          // console.log("StreamID:", streamID);
+          // console.log("Header:", header);
+          // console.log("Data size:", data.byteLength);
+          // console.log(
+          //   "Header keys:",
+          //   header ? Object.keys(header) : "no header",
+          // );
 
-          if (header.type === "video") {
+          if (
+            header.type === "video" ||
+            (IS_TESTING && header.type.startsWith("video_"))
+          ) {
+            // SEND BACK TESTING VIDEO
+            if (IS_TESTING && header.type.startsWith("video_")) {
+              cnt = parseInt(header.type.split("_")[1], 10);
+              sendToTesting(data, cnt);
+            }
+
             const index = videoStreamListRef.current.findIndex(
               (x) => x.streamID === streamID,
             );
