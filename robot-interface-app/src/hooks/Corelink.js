@@ -145,8 +145,7 @@ const useCorelink = ({
 
           const isVideoType =
             streamTypeMatches(stream.type, video_sender_type) ||
-            (typeof stream.type === "string" &&
-              stream.type.includes("browser-video"));
+            (typeof stream.type === "string" && stream.type.includes("video"));
           const isAudioType = streamTypeMatches(stream.type, audio_sender_type);
           const isRobotControlType = streamTypeMatches(
             stream.type,
@@ -493,7 +492,7 @@ const useCorelink = ({
             (IS_TESTING && header.type?.startsWith("video_"))
           ) {
             // SEND BACK TESTING VIDEO
-            if (IS_TESTING && header.type.startsWith("video_")) {
+            if (IS_TESTING && header.type?.startsWith("video_")) {
               const cnt = parseInt(header.type.split("_")[1], 10);
               sendToTesting(data, cnt);
             }
