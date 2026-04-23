@@ -11,6 +11,7 @@
 
 #include "../include/AudioCaptureTCP.h"
 #include "../include/AudioEncoder.h"
+#include "../include/AudioCapture.h"
 
 /// Node which captures images from a camera using OpenCV and publishes them.
 class AudioNode final : public rclcpp::Node
@@ -20,6 +21,7 @@ public:
     ~AudioNode() override;
 
 private:
+    std::string capture_mode_;
     void captureLoop();
 
     rclcpp::Publisher<std_msgs::msg::UInt8MultiArray>::SharedPtr pub_;
@@ -30,6 +32,7 @@ private:
 
     // Core functional objects
     AudioCaptureTCP capture_;
+    AudioCapture robotcapture_;
     AudioEncoder encoder_;
 
 };

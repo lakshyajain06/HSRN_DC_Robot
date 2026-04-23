@@ -181,9 +181,7 @@ Disclaimer: this is the setup directions only for mac os. I do not have access t
    ```
 2. Once you have figured that out, run:
     ```
-    ffmpeg -f avfoundation -i ":[audio_device_number]"
-    -f s16le -ar 48000 -ac 1
-    "tcp://0.0.0.0:8081?listen=1"
+    ffmpeg -f avfoundation -i ":[audio_device_number]" -f s16le -ar 48000 -ac 1 "tcp://0.0.0.0:8081?listen=1"
    ```
    while changing the [audio_device_number] to your corresponding audio device.
 2. Next, build the audio files:
@@ -194,5 +192,9 @@ Disclaimer: this is the setup directions only for mac os. I do not have access t
 3. Then run the audio node.
     ```
    ros2 run robot_controller corelink-controller --audio-only
+   ```
+4. To test with the robot camera mic, run this instead:
+   ```
+   ros2 run robot_controller corelink-controller --audio-only --ros-args -p capture_mode:="mic"
    ```
    

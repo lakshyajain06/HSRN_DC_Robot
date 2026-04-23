@@ -19,8 +19,6 @@ public:
               unsigned int sampleRate = 48000,
               unsigned int channels = 1);
 
-    // Start capturing audio
-    bool start(std::function<void(const std::vector<int16_t>&)> callback);
 
     // Stop capturing audio
     void stop();
@@ -31,6 +29,8 @@ public:
     // Get current configuration
     unsigned int getSampleRate() const { return sampleRate_; }
     unsigned int getChannels() const { return channels_; }
+
+    std::vector<int16_t> read_blocking();
 
 private:
     void captureLoop();

@@ -104,79 +104,38 @@ bool AudioCapture::init(const std::string& deviceName,
     return true;
 }
 
-bool AudioCapture::start(std::function<void(const std::vector<int16_t>&)> callback)
-{
-    if (!initialized_) {
-        std::cerr << "AudioCapture not initialized\n";
-        return false;
-    }
-
-    if (capturing_.load()) {
-        std::cerr << "AudioCapture already running\n";
-        return false;
-    }
-
-    callback_ = callback;
-    capturing_.store(true);
-
-    captureThread_ = std::thread(&AudioCapture::captureLoop, this);
-
-    return true;
-}
-
 void AudioCapture::stop()
 {
-    if (!capturing_.load()) {
-        return;
+    if (captureHandle_) {
+        snd_pcm_drop(captureHandle_);
     }
-
-    capturing_.store(false);
-
-    if (captureThread_.joinable()) {
-        captureThread_.join();
-    }
-
-    std::cout << "Audio capture stopped\n";
+    initialized_ = false;
+    std::cout << "ALSA audio capture stopped\n";
 }
 
-void AudioCapture::captureLoop()
+std::vector<int16_t> AudioCapture::read_blocking()
 {
-    std::cout << "Audio capture thread started\n";
-
-    // Buffer to hold audio samples (frames * channels)
-    std::vector<int16_t> buffer(framesPerPeriod_ * channels_);
-
-    int errorCount = 0;
-    const int maxErrors = 10;
-
-    while (capturing_.load()) {
-        // Read audio samples from device
-        int rc = snd_pcm_readi(captureHandle_, buffer.data(), framesPerPeriod_);
-
-        if (rc == -EPIPE) {
-            // Overrun occurred
-            std::cerr << "Audio overrun occurred\n";
-            snd_pcm_prepare(captureHandle_);
-            errorCount++;
-        } else if (rc < 0) {
-            std::cerr << "Error reading from PCM device: " << snd_strerror(rc) << "\n";
-            errorCount++;
-        } else if (rc != (int)framesPerPeriod_) {
-            std::cerr << "Short read, read " << rc << " frames\n";
-        } else {
-            // Successfully read frames, invoke callback
-            if (callback_) {
-                callback_(buffer);
-            }
-            errorCount = 0;  // Reset error count on success
-        }
-
-        if (errorCount >= maxErrors) {
-            std::cerr << "Too many audio capture errors, stopping\n";
-            capturing_.store(false);
-            break;
-        }
+    if (!initialized_ || !captureHandle_) {
+        return {};
     }
 
-    std::cout << "Audio capture thread stopped\n";
+    std::vector<int16_t> buffer(framesPerPeriod_ * channels_);
+
+    int rc = snd_pcm_readi(captureHandle_, buffer.data(), framesPerPeriod_);
+
+    if (rc == -EPIPE) {
+        std::cerr << "ALSA Audio overrun occurred, recovering...\n";
+        snd_pcm_prepare(captureHandle_);
+        return {}; // Return empty so the AudioNode loop just tries again
+    }
+    else if (rc < 0) {
+        std::cerr << "Error reading from ALSA device: " << snd_strerror(rc) << "\n";
+        return {};
+    }
+    else if (rc != (int)framesPerPeriod_) {
+        buffer.resize(rc * channels_);
+        return buffer;
+    }
+
+    return buffer;
 }
