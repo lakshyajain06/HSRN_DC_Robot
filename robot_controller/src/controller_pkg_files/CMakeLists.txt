@@ -33,6 +33,7 @@ add_executable( corelink-controller
         src/RosInterface.cpp
         src/CameraNode.cpp
         src/CommonCamFunc.cpp
+        src/AudioCapture.cpp
         src/AudioCaptureTCP.cpp
         src/AudioEncoder.cpp
         src/AudioNode.cpp
