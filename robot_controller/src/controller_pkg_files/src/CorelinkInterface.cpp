@@ -527,11 +527,21 @@ void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
                   << " sent to frontend - Size: " << data.size() 
                   << " bytes, Channel: " << videoSenderChannelId << std::endl;
         
-        client.send_data(
-            videoSenderChannelId,
-            std::move(data),
-            std::move(headers)
-        );
+        if (IS_TESTING) {
+            if (frameCount <= 100) {
+                client.send_data(
+                    videoSenderChannelId,
+                    std::move(data),
+                    std::move(headers)
+                );
+            }
+        } else {
+            client.send_data(
+                videoSenderChannelId,
+                std::move(data),
+                std::move(headers)
+            );
+        }
     } else {
         std::cerr << " Video Stream: Failed to encode frame #" << frameCount << " as WebP" << std::endl;
     }
