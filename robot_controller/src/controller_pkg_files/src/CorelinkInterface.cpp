@@ -400,7 +400,7 @@ void CorelinkInterface::createVideoSender()
     create_video_sender_request->alert = true;
     create_video_sender_request->echo = true;
     create_video_sender_request->workspace = workspace;
-    create_video_sender_request->stream_type = "['" + videoStreamType + "']\n";
+    create_video_sender_request->stream_type = videoStreamType;
 
     create_video_sender_request->on_error = [](
             corelink::core::network::channel_id_type channel_id,

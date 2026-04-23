@@ -76,7 +76,7 @@ private:
     
     // Video Streaming 
     corelink::core::network::channel_id_type videoSenderChannelId;
-    std::string videoStreamType = "browser-video";  
+    std::string videoStreamType = "video";  
     std::thread videoStreamThread;
     std::atomic<bool> videoStreamRunning;
     cv::VideoCapture videoCap;
