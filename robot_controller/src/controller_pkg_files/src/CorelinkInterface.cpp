@@ -177,7 +177,7 @@ void CorelinkInterface::createReceiver()
                     }
                     if (type == "video_" + std::to_string(frameNum)) {
                         auto latency = std::chrono::duration_cast<std::chrono::milliseconds>(now - timestamp).count();
-                        totalTime += latency;
+                        totalTime += (double) latency;
                         frameCount++;
                         std::cout << "Received test frame #" << frameNum << " with latency: " << latency << " ms\n";
                     } else {
