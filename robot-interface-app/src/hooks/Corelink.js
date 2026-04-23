@@ -4,6 +4,7 @@ import corelink from "../corelink.lib";
 import { useMeeting } from "../contexts/MeetingContext";
 import { reconnectCorelink } from "../utils/corelinkUtils";
 import useCanvas from "../hooks/Canvas";
+import useTesting from "../hooks/Testing";
 import useUnloadCorelink from "../hooks/Unload";
 import {
   AUDIO_TYPE,
@@ -493,7 +494,7 @@ const useCorelink = ({
           ) {
             // SEND BACK TESTING VIDEO
             if (IS_TESTING && header.type.startsWith("video_")) {
-              cnt = parseInt(header.type.split("_")[1], 10);
+              const cnt = parseInt(header.type.split("_")[1], 10);
               sendToTesting(data, cnt);
             }
 

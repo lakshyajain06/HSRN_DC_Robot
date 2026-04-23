@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import corelink from "../corelink.lib";
 import { IS_TESTING } from "../constants/corelink_const";
-import { useMeeting } from "../context/MeetingContext";
+import { useMeeting } from "../contexts/MeetingContext";
 
-const Testing = (videoSenderID) => {
+const useTesting = () => {
   const [webCount, setWebCount] = useState(0);
   const { videoSenderID, isStreaming } = useMeeting();
 
@@ -25,3 +25,5 @@ const Testing = (videoSenderID) => {
 
   return { sendToTesting };
 };
+
+export default useTesting;

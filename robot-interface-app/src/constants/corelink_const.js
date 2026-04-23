@@ -13,4 +13,4 @@ export const ROBOT_USER_1 = "Testuser";
 export const ROBOT_USER_2 = "RobotController";
 
 // Testing Constants DON'T REMOVE
-export const IS_TESTING = true``;
+export const IS_TESTING = true;
