@@ -478,14 +478,14 @@ const useCorelink = ({
 
         corelink.on("data", (streamID, data, header) => {
           // Log ALL data received for debugging
-          // console.log("=== DATA EVENT FIRED ===");
-          // console.log("StreamID:", streamID);
-          // console.log("Header:", header);
-          // console.log("Data size:", data.byteLength);
-          // console.log(
-          //   "Header keys:",
-          //   header ? Object.keys(header) : "no header",
-          // );
+          console.log("=== DATA EVENT FIRED ===");
+          console.log("StreamID:", streamID);
+          console.log("Header:", header);
+          console.log("Data size:", data.byteLength);
+          console.log(
+            "Header keys:",
+            header ? Object.keys(header) : "no header",
+          );
 
           if (
             header.type === "video" ||
@@ -572,9 +572,9 @@ const useCorelink = ({
           try {
             const textDecoder = new TextDecoder("utf-8");
             const jsonStr = textDecoder.decode(data);
-            console.log("Decoded string:", jsonStr);
+            // console.log("Decoded string:", jsonStr);
             const jsonData = JSON.parse(jsonStr);
-            console.log("Parsed JSON:", jsonData);
+            // console.log("Parsed JSON:", jsonData);
 
             if (jsonData.type === "heartbeat") {
               const timestamp = new Date(

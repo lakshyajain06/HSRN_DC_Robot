@@ -333,6 +333,7 @@ void CorelinkInterface::addOnUpdateHandler()
 
 void CorelinkInterface::startHeartbeat()
 {
+    return;
     if (heartbeatRunning.load()) {
         std::cout << "Heartbeat already running\n";
         return;
@@ -428,74 +429,6 @@ void CorelinkInterface::createVideoSender()
     );
 }
 
-void CorelinkInterface::startVideoStreaming(const std::string& streamUrl)
-{
-    if (videoStreamRunning.load()) {
-        std::cout << "Video streaming already running\n";
-        return;
-    }
-    
-    std::cout << "Connecting to TCP video stream: " << streamUrl << std::endl;
-    
-    videoCap.open(streamUrl, cv::CAP_FFMPEG);
-    
-    if (!videoCap.isOpened()) {
-        std::cerr << "Error: Could not connect to video stream at " << streamUrl << std::endl;
-        std::cerr << "Make sure the ffmpeg TCP server is running on the host" << std::endl;
-        return;
-    }
-    
-    double streamWidth = videoCap.get(cv::CAP_PROP_FRAME_WIDTH);
-    double streamHeight = videoCap.get(cv::CAP_PROP_FRAME_HEIGHT);
-    double streamFps = videoCap.get(cv::CAP_PROP_FPS);
-    
-    std::cout << "Stream properties - Width: " << streamWidth 
-              << ", Height: " << streamHeight 
-              << ", FPS: " << streamFps << std::endl;
-    
-    videoStreamRunning.store(true);
-    
-    videoStreamThread = std::thread([this]() {
-        std::cout << "Video streaming thread started\n";
-        cv::Mat frame;
-        
-        static int framesRead = 0;
-        while (videoStreamRunning.load()) {
-            if (videoCap.read(frame)) {
-                framesRead++;
-                if (!frame.empty()) {
-                    sendVideoFrame(frame);
-                } else {
-                    std::cerr << "️ Video Stream: Warning: Received empty frame #" << framesRead << " from stream" << std::endl;
-                }
-            } else {
-                std::cerr << " Video Stream: Warning: Failed to read frame from stream (attempt #" << framesRead << ")" << std::endl;
-                std::this_thread::sleep_for(std::chrono::milliseconds(100));
-            }
-        }
-        
-        std::cout << "Video streaming thread stopped\n";
-    });
-}
-
-void CorelinkInterface::stopVideoStreaming()
-{
-    if (!videoStreamRunning.load()) {
-        return;
-    }
-    
-    videoStreamRunning.store(false);
-    
-    if (videoStreamThread.joinable()) {
-        videoStreamThread.join();
-    }
-    
-    if (videoCap.isOpened()) {
-        videoCap.release();
-    }
-    
-    std::cout << "Video streaming stopped\n";
-}
 
 void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
 {

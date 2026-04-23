@@ -163,7 +163,7 @@ export default function SignInPage({ connection, updateConnection }) {
               label="Username"
               name="username"
               autoComplete="Username"
-              defaultValue="Testuser"
+              defaultValue="Rob"
               autoFocus
               InputLabelProps={{ style: { color: "var(--text-main)" } }}
               InputProps={{ style: { color: "var(--text-main)" } }}

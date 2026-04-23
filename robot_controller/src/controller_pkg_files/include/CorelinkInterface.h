@@ -46,8 +46,6 @@ public:
     void sendHeartbeat();
 
     void createVideoSender();
-    void startVideoStreaming(const std::string& streamUrl = "tcp://host.docker.internal:8080");
-    void stopVideoStreaming();
     void sendVideoFrame(const cv::Mat& frame);
 
 private:
