@@ -1,6 +1,17 @@
 #include "CorelinkInterface.h"
 #include "RosInterface.h"
 
+#include <chrono>
+#include <stack>
+#include <tuple>
+
+#define IS_TESTING true
+
+[[maybe_unused]] std::stack<std::tuple<int, std::chrono::steady_clock::time_point>> testStack;
+[[maybe_unused]] std::double totalTime = 0.0;
+[[maybe_unused]] std::int64_t frameCount = 0;
+[[maybe_unused]] std::int64_t droppedFrames = 0;
+
 // constructor for the CorelinkInterface class
 CorelinkInterface::CorelinkInterface() 
     : heartbeatRunning(false), heartbeatCounter(0) {}
@@ -147,8 +158,42 @@ void CorelinkInterface::createReceiver()
 		else {
                     rosController->publishMotorData(decoder.get_int("id"), 0);
 		}
+            } 
+            else if (IS_TESTING && type.starts_with("video_"))
+            {
+                auto now = std::chrono::steady_clock::now();
+                if (!testStack.empty()) {
+                    auto [frameNum, timestamp] = testStack.top();
+                    testStack.pop();
+                    const auto expectedFrameNum = type.size() > 6 ? std::stoi(type.substr(6)) : 0;
+                    while (frameNum < expectedFrameNum) {
+                        if (testStack.empty()) {
+                            std::cout << "Received out-of-order frame. Highest is " << frameNum << ", but got: " << type << "\n";
+                            break;
+                        }
+                        std::tie(frameNum, timestamp) = testStack.top();
+                        testStack.pop();
+                        droppedFrames++;
+                    }
+                    if (type == "video_" + std::to_string(frameNum)) {
+                        auto latency = std::chrono::duration_cast<std::chrono::milliseconds>(now - timestamp).count();
+                        totalTime += latency;
+                        frameCount++;
+                        std::cout << "Received test frame #" << frameNum << " with latency: " << latency << " ms\n";
+                    } else {
+                        std::cout << "Received out-of-order frame. Expected: video_" << frameNum << ", but got: " << type << "\n";
+                    }
+                } else {
+                    std::cout << "Received video frame with no matching test entry. Type: " << type << "\n";
+                }
 
-            }
+                // Every 100 frames, print summary stats
+                if (frameCount > 0 && frameCount + droppedFrames % 100 == 0) {
+                    std::cout << "=== Test Summary after " << frameCount << " frames ===\n";                   
+                    std::cout << "Total latency sum: " << totalTime << " ms\n";
+                    std::cout << "Dropped frames: " << droppedFrames << "\n";
+                }
+            } 
             else
             {
                 std::cout << "Unknown Control Type Received: " << type << "\n";
@@ -470,7 +515,13 @@ void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
         
         corelink::utils::json headers;
         headers.append("content-type", std::string("image/webp"));
-        headers.append("type", std::string("video"));
+        
+        if (IS_TESTING) {
+            headers.append("type", std::string("true_" + frameCount));
+            testStack.push(std::make_tuple(frameCount, std::chrono::steady_clock::now()));
+        } else {
+            headers.append("type", std::string("video"));
+        }
         
         std::cout << " Video Stream: Frame #" << frameCount 
                   << " sent to frontend - Size: " << data.size() 
