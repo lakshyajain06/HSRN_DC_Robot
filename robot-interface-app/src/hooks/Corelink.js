@@ -490,7 +490,7 @@ const useCorelink = ({
 
           if (
             header.type === "video" ||
-            (IS_TESTING && header.type.startsWith("video_"))
+            (IS_TESTING && header.type?.startsWith("video_"))
           ) {
             // SEND BACK TESTING VIDEO
             if (IS_TESTING && header.type.startsWith("video_")) {
