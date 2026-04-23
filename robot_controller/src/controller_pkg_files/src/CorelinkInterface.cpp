@@ -8,7 +8,7 @@
 #define IS_TESTING true
 
 [[maybe_unused]] std::stack<std::tuple<int, std::chrono::steady_clock::time_point>> testStack;
-[[maybe_unused]] std::double totalTime = 0.0;
+[[maybe_unused]] double totalTime = 0.0;
 [[maybe_unused]] std::int64_t frameCount = 0;
 [[maybe_unused]] std::int64_t droppedFrames = 0;
 
