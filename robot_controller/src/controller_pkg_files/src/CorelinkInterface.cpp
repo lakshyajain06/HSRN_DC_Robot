@@ -523,9 +523,6 @@ void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
             headers.append("type", std::string("video"));
         }
         
-        std::cout << " Video Stream: Frame #" << frameCount 
-                  << " sent to frontend - Size: " << data.size() 
-                  << " bytes, Channel: " << videoSenderChannelId << std::endl;
         
         if (IS_TESTING) {
             if (frameCount <= 100) {
@@ -536,6 +533,9 @@ void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
                 );
             }
         } else {
+            std::cout << " Video Stream: Frame #" << frameCount 
+                      << " sent to frontend - Size: " << data.size() 
+                      << " bytes, Channel: " << videoSenderChannelId << std::endl;
             client.send_data(
                 videoSenderChannelId,
                 std::move(data),
