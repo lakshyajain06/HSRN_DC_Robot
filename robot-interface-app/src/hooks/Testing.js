@@ -7,11 +7,12 @@ const useTesting = () => {
   const [webCount, setWebCount] = useState(0);
   const { videoSenderID, isStreaming } = useMeeting();
 
-  const [sendToTesting, setSendToTesting] = useState(() => {});
+  const [sendToTesting, setSendToTesting] = useState((buffer, count = 0) => {});
 
   useEffect(() => {
     if (IS_TESTING && !isStreaming) {
       const activeFunction = (buffer, count = 0) => {
+        if (!buffer) return;
         if (!count) {
           corelink.send(videoSenderID, buffer, { type: "video_" + webCount });
           setWebCount(count + 1);
