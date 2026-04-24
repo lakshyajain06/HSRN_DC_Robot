@@ -315,7 +315,7 @@ void CorelinkInterface::addOnUpdateHandler()
                     host_id,
                     corelink::client::corelink_functions::subscribe,
                     subscribe_request,
-                    [&](corelink::core::network::channel_id_type hostId,
+                    [on_update_response](corelink::core::network::channel_id_type hostId,
                         in<std::string> msg,
                         in<std::shared_ptr<corelink::client::request_response::responses::corelink_server_response_base>> response)
                     {
@@ -452,24 +452,24 @@ void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
         if (IS_TESTING) {
             
             // headers.append("type", std::string("video_" + frameCount));
-            headers.append("type", "video");
+            headers.append("type", std::string("video"));
             // testStack.push(std::make_tuple(frameCount, std::chrono::steady_clock::now()));
         } else {
-            headers.append("type", "video");
+            headers.append("type", std::string("video"));
         }
         
         
         if (IS_TESTING) {
-            if (frameCount <= 100) {
-                std::cout << " Video Stream: Frame #" << frameCount 
-                      << " sent to frontend - Size: " << data.size() 
-                      << " bytes, Channel: " << videoSenderChannelId << std::endl;
-                client.send_data(
-                    videoSenderChannelId,
-                    std::move(data),
-                    std::move(headers)
-                );
-            }
+            // if (frameCount <= 100) {
+            std::cout << " Video Stream: Frame #" << frameCount 
+                    << " sent to frontend - Size: " << data.size() 
+                    << " bytes, Channel: " << videoSenderChannelId << std::endl;
+            client.send_data(
+                videoSenderChannelId,
+                std::move(data),
+                std::move(headers)
+            );
+            // }
         } else {
             std::cout << " Video Stream: Frame #" << frameCount 
                       << " sent to frontend - Size: " << data.size() 
