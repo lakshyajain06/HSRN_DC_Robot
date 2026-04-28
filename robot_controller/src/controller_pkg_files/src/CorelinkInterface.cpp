@@ -134,31 +134,32 @@ void CorelinkInterface::createReceiver()
 
         if (IS_TESTING)
         {
-            std::cout << "Received " << headers.get_str("type") << "\n";
+            std::string name = headers.get_str("type");
+            std::cout << "Received " << name << "\n";
             auto now = std::chrono::steady_clock::now();
             if (!testQueue.empty()) {
                 auto [frameNum, timestamp] = testQueue.front();
                 testQueue.pop();
-                const auto expectedFrameNum = type.size() > 6 ? std::stoi(type.substr(6)) : 0;
-                while (frameNum < expectedFrameNum) {
+                const auto expectedFrameNum = name.size() > 6 ? std::stoi(name.substr(6)) : 0;
+                while (frameNum < expectedFrameNum ) {
                     if (testQueue.empty()) {
-                        std::cout << "Received out-of-order frame. Highest is " << frameNum << ", but got: " << type << "\n";
+                        std::cout << "Received out-of-order frame. Highest is " << frameNum << ", but got: " << name << "\n";
                         break;
                     }
                     std::tie(frameNum, timestamp) = testQueue.front();
                     testQueue.pop();
                     droppedFrames++;
                 }
-                if (type == "video_" + std::to_string(frameNum)) {
+                if (name == "video_" + std::to_string(frameNum)) {
                     auto latency = std::chrono::duration_cast<std::chrono::milliseconds>(now - timestamp).count();
                     totalTime += (double) latency;
                     frameCount++;
                     std::cout << "Received test frame #" << frameNum << " with latency: " << latency << " ms\n";
                 } else {
-                    std::cout << "Received out-of-order frame. Expected: video_" << frameNum << ", but got: " << type << "\n";
+                    std::cout << "Received out-of-order frame. Expected: video_" << frameNum << ", but got: " << name << "\n";
                 }
             } else {
-                std::cout << "Received video frame with no matching test entry. Type: " << type << "\n";
+                std::cout << "Received video frame with no matching test entry. Type: " << name << "\n";
             }
 
             // Every 10 frames, print summary stats
