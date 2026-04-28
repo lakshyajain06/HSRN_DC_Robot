@@ -105,7 +105,7 @@ void CorelinkInterface::createReceiver()
     request->alert = true;
     request->echo = true;
     request->workspace = workspace;
-    request->stream_type = "['" + streamType + "']\n";
+    request->stream_type = "['" + streamType + ", " + testingType + "']\n";
 //request-->
     request->on_init = [](corelink::core::network::channel_id_type /*host_id*/)
     {
@@ -307,28 +307,6 @@ void CorelinkInterface::addOnUpdateHandler()
             std::cout << "New stream type: " << newStreamType << "\n";
 
             if (newStreamType == streamType)
-            {
-                auto subscribe_request = std::make_shared<corelink::client::request_response::requests::modify_stream_subscription_request>(
-                    on_update_response->receiver_id, std::vector<corelink::client::constants::corelink_stream_id_type>{on_update_response->stream_id});
-                
-                client.request(
-                    host_id,
-                    corelink::client::corelink_functions::subscribe,
-                    subscribe_request,
-                    [&](corelink::core::network::channel_id_type hostId,
-                        in<std::string> msg,
-                        in<std::shared_ptr<corelink::client::request_response::responses::corelink_server_response_base>> response)
-                    {
-                        if (response->status_code == 0) {
-                            std::cout << "Subscribed to stream id: " << on_update_response->stream_id << "\n";
-                        } else {
-                            std::cout << "Subscribe failed. 1\n";
-                        }
-                    }
-                );
-            }
-
-            if (newStreamType == testingType)
             {
                 auto subscribe_request = std::make_shared<corelink::client::request_response::requests::modify_stream_subscription_request>(
                     on_update_response->receiver_id, std::vector<corelink::client::constants::corelink_stream_id_type>{on_update_response->stream_id});
