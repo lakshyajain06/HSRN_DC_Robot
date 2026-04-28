@@ -59,6 +59,7 @@ private:
 
     std::string workspace = "Chalktalk";
     std::string streamType = "robot-control";
+    std::string testingType = "browser-video";
 
     std::string username = "Testuser";
     std::string password = "Testpassword";

@@ -485,12 +485,12 @@ const useCorelink = ({
           // Log ALL data received for debugging
           console.log("=== DATA EVENT FIRED ===");
           console.log("StreamID:", streamID);
-          console.log("Header:", header);
-          console.log("Data size:", data.byteLength);
-          console.log(
-            "Header keys:",
-            header ? Object.keys(header) : "no header",
-          );
+          // console.log("Header:", header);
+          // console.log("Data size:", data.byteLength);
+          // console.log(
+          //   "Header keys:",
+          //   header ? Object.keys(header) : "no header",
+          // );
 
           if (
             header.type === "video" ||

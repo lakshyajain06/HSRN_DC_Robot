@@ -187,8 +187,8 @@ void CorelinkInterface::createReceiver()
                     std::cout << "Received video frame with no matching test entry. Type: " << type << "\n";
                 }
 
-                // Every 100 frames, print summary stats
-                if (frameCount > 0 && frameCount + droppedFrames % 100 == 0) {
+                // Every 10 frames, print summary stats
+                if (frameCount > 0 && frameCount + droppedFrames % 10 == 0) {
                     std::cout << "=== Test Summary after " << frameCount << " frames ===\n";                   
                     std::cout << "Total latency sum: " << totalTime << " ms\n";
                     std::cout << "Dropped frames: " << droppedFrames << "\n";
@@ -307,6 +307,28 @@ void CorelinkInterface::addOnUpdateHandler()
             std::cout << "New stream type: " << newStreamType << "\n";
 
             if (newStreamType == streamType)
+            {
+                auto subscribe_request = std::make_shared<corelink::client::request_response::requests::modify_stream_subscription_request>(
+                    on_update_response->receiver_id, std::vector<corelink::client::constants::corelink_stream_id_type>{on_update_response->stream_id});
+                
+                client.request(
+                    host_id,
+                    corelink::client::corelink_functions::subscribe,
+                    subscribe_request,
+                    [&](corelink::core::network::channel_id_type hostId,
+                        in<std::string> msg,
+                        in<std::shared_ptr<corelink::client::request_response::responses::corelink_server_response_base>> response)
+                    {
+                        if (response->status_code == 0) {
+                            std::cout << "Subscribed to stream id: " << on_update_response->stream_id << "\n";
+                        } else {
+                            std::cout << "Subscribe failed. 1\n";
+                        }
+                    }
+                );
+            }
+
+            if (newStreamType == testingType)
             {
                 auto subscribe_request = std::make_shared<corelink::client::request_response::requests::modify_stream_subscription_request>(
                     on_update_response->receiver_id, std::vector<corelink::client::constants::corelink_stream_id_type>{on_update_response->stream_id});

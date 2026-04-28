@@ -217,7 +217,8 @@ export default function SignInPage({ connection, updateConnection }) {
               type="text"
               id="Host"
               autoComplete="current-host"
-              defaultValue="127.0.0.1"
+              // defaultValue="127.0.0.1"
+              defaultValue="corelink.hsrn.nyu.edu"
               InputLabelProps={{ style: { color: "var(--text-main)" } }}
               InputProps={{ style: { color: "var(--text-main)" } }}
             />
