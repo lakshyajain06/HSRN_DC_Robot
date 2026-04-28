@@ -1,30 +1,55 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import corelink from "../corelink.lib";
 import { IS_TESTING } from "../constants/corelink_const";
 import { useMeeting } from "../contexts/MeetingContext";
 
 const useTesting = () => {
   const [webCount, setWebCount] = useState(0);
-  const { controlSenderID, isStreaming } = useMeeting();
+  const [testingSenderID, setTestingSenderID] = useState(null);
 
-  const [sendToTesting, setSendToTesting] = useState((buffer, count = 0) => {});
+  const webCountRef = useRef(0);
 
-  useEffect(() => {
-    if (IS_TESTING && !isStreaming) {
-      const activeFunction = (buffer, count = 0) => {
-        if (!buffer) return;
-        if (!count) {
-          corelink.send(controlSenderID, buffer, { type: "video_" + webCount });
-          setWebCount(count + 1);
-        } else {
-          corelink.send(controlSenderID, buffer, { type: "video_" + count });
-        }
-      };
-      setSendToTesting(activeFunction);
+  function str2ab(str) {
+    const buf = new window.ArrayBuffer(str.length); // 2 bytes for each char
+    const bufView = new window.Uint8Array(buf);
+    for (let i = 0; i < str.length; i += 1) {
+      bufView[i] = str.charCodeAt(i);
     }
-  }, [controlSenderID, isStreaming]);
+    return buf;
+  }
 
-  return { sendToTesting };
+  const sendToTesting = useCallback(
+    (buffer, count = -1) => {
+      if (!IS_TESTING) return;
+      if (!buffer) return;
+      if (!testingSenderID) {
+        console.warn(
+          "[TESTING] No control sender ID available, cannot send testing data.",
+        );
+        return;
+      }
+      let data = str2ab(JSON.stringify({ ack: 1 }));
+
+      if (count === -1) {
+        const currentCount = webCountRef.current;
+        corelink.send(testingSenderID, data, {
+          type: "video_" + currentCount,
+        });
+        setWebCount((prev) => {
+          const next = prev + 1;
+          webCountRef.current = next;
+          return next;
+        });
+        console.log("[TESTING] Sent video_" + currentCount);
+      } else {
+        corelink.send(testingSenderID, data, { type: "video_" + count });
+        console.log("[TESTING] Sent video_" + count);
+      }
+    },
+    [testingSenderID, webCount, setWebCount],
+  );
+
+  return { sendToTesting, setTestingSenderID };
 };
 
 export default useTesting;

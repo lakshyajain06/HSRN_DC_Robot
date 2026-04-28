@@ -2,12 +2,12 @@
 #include "RosInterface.h"
 
 #include <chrono>
-#include <stack>
+#include <queue>
 #include <tuple>
 
 #define IS_TESTING true
 
-[[maybe_unused]] std::stack<std::tuple<int, std::chrono::steady_clock::time_point>> testStack;
+[[maybe_unused]] std::queue<std::tuple<int, std::chrono::steady_clock::time_point>> testQueue;
 [[maybe_unused]] double totalTime = 0.0;
 [[maybe_unused]] std::int64_t frameCount = 0;
 [[maybe_unused]] std::int64_t droppedFrames = 0;
@@ -129,30 +129,26 @@ void CorelinkInterface::createReceiver()
                              data)
     {
         
-        std::cout << "Received some data from data channel: " << host_id << " corresponding to Corelink Stream ID: "
-                  << stream_id << '\n';
+        // std::cout << "Received some data from data channel: " << host_id << " corresponding to Corelink Stream ID: "
+        //           << stream_id << '\n';
 
         if (!data.empty())
         {
-            std::string s(data.begin(), data.end());
-            corelink::utils::json decoder(s);
-            std::string type = decoder.get_str("controlType");
-
             if (IS_TESTING)
             {
-                std::cout << "Received video frame with type: " << headers.get_str("type") << "\n";
+                std::cout << "Received " << headers.get_str("type") << "\n";
                 auto now = std::chrono::steady_clock::now();
-                if (!testStack.empty()) {
-                    auto [frameNum, timestamp] = testStack.top();
-                    testStack.pop();
+                if (!testQueue.empty()) {
+                    auto [frameNum, timestamp] = testQueue.front();
+                    testQueue.pop();
                     const auto expectedFrameNum = type.size() > 6 ? std::stoi(type.substr(6)) : 0;
                     while (frameNum < expectedFrameNum) {
-                        if (testStack.empty()) {
+                        if (testQueue.empty()) {
                             std::cout << "Received out-of-order frame. Highest is " << frameNum << ", but got: " << type << "\n";
                             break;
                         }
-                        std::tie(frameNum, timestamp) = testStack.top();
-                        testStack.pop();
+                        std::tie(frameNum, timestamp) = testQueue.front();
+                        testQueue.pop();
                         droppedFrames++;
                     }
                     if (type == "video_" + std::to_string(frameNum)) {
@@ -173,8 +169,13 @@ void CorelinkInterface::createReceiver()
                     std::cout << "Total latency sum: " << totalTime << " ms\n";
                     std::cout << "Dropped frames: " << droppedFrames << "\n";
                 }
+                return;
             } 
-            
+
+            std::string s(data.begin(), data.end());
+            corelink::utils::json decoder(s);
+            std::string type = decoder.get_str("controlType");
+
             if (type == "nav")
             {
                 rosController->publishNavData(decoder.get_double("x"), decoder.get_double("y"));
@@ -455,7 +456,7 @@ void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
             
             headers.append("type", "video_" + std::to_string(frameCount));
             // headers.append("type", std::string("video"));
-            testStack.push(std::make_tuple(frameCount, std::chrono::steady_clock::now()));
+            testQueue.push(std::make_tuple(frameCount, std::chrono::steady_clock::now()));
         } else {
             headers.append("type", std::string("video"));
         }

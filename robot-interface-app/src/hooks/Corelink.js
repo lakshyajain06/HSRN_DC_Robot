@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import corelink from "../corelink.lib";
 
 import { useMeeting } from "../contexts/MeetingContext";
@@ -44,7 +44,8 @@ const useCorelink = ({
 
   const { setNameCanvasB } = useCanvas();
 
-  const { sendToTesting } = useTesting();
+  const { sendToTesting, setTestingSenderID } = useTesting();
+  const sendToTestingRef = useRef(sendToTesting);
 
   const videoStreamListRef = useRef(videoStreamList);
   const audioStreamListRef = useRef(audioStreamList);
@@ -60,6 +61,14 @@ const useCorelink = ({
   const audio_sender_type = `${AUDIO_TYPE}`;
   const video_sender_type = `${VIDEO_TYPE}`;
   const robot_control_type = `${ROBOT_CONTROL_TYPE}`;
+
+  useEffect(() => {
+    setTestingSenderID(controlSenderID);
+  }, [controlSenderID, setTestingSenderID]);
+
+  useEffect(() => {
+    sendToTestingRef.current = sendToTesting;
+  }, [sendToTestingRef, sendToTesting]);
 
   useEffect(() => {
     const initCorelinkStreams = async () => {
@@ -499,7 +508,7 @@ const useCorelink = ({
             // SEND BACK TESTING VIDEO
             if (IS_TESTING && header.type?.startsWith("video_")) {
               const cnt = parseInt(header.type.split("_")[1], 10);
-              sendToTesting(data, cnt);
+              sendToTestingRef.current(data, cnt);
             }
 
             const index = videoStreamListRef.current.findIndex(
@@ -654,6 +663,7 @@ const useCorelink = ({
     audioNode,
     setNameCanvasB,
     setStatusList,
+    sendToTestingRef,
   ]);
 
   function arrayBufferToBase64(buffer) {
