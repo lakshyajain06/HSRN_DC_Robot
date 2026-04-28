@@ -138,9 +138,9 @@ void CorelinkInterface::createReceiver()
             corelink::utils::json decoder(s);
             std::string type = decoder.get_str("controlType");
 
-            if (IS_TESTING && headers.get_str("type").startsWith("video_"))
+            if (IS_TESTING)
             {
-                std::cout << "Received video frame with type: " << type << "\n";
+                std::cout << "Received video frame with type: " << headers.get_str("type") << "\n";
                 auto now = std::chrono::steady_clock::now();
                 if (!testStack.empty()) {
                     auto [frameNum, timestamp] = testStack.top();
