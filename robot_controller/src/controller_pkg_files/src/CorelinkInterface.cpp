@@ -7,7 +7,7 @@
 
 #define IS_TESTING true
 
-[[maybe_unused]] std::queue<std::tuple<int, std::chrono::steady_clock::time_point>> testQueue;
+[[maybe_unused]] std::queue<std::tuple<int, int, std::chrono::steady_clock::time_point>> testQueue;
 [[maybe_unused]] double totalTime = 0.0;
 [[maybe_unused]] std::int64_t frameCount = 0;
 [[maybe_unused]] std::int64_t droppedFrames = 0;
