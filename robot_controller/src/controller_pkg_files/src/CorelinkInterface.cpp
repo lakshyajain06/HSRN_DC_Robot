@@ -132,45 +132,46 @@ void CorelinkInterface::createReceiver()
         // std::cout << "Received some data from data channel: " << host_id << " corresponding to Corelink Stream ID: "
         //           << stream_id << '\n';
 
+        if (IS_TESTING)
+        {
+            std::cout << "Received " << headers.get_str("type") << "\n";
+            auto now = std::chrono::steady_clock::now();
+            if (!testQueue.empty()) {
+                auto [frameNum, timestamp] = testQueue.front();
+                testQueue.pop();
+                const auto expectedFrameNum = type.size() > 6 ? std::stoi(type.substr(6)) : 0;
+                while (frameNum < expectedFrameNum) {
+                    if (testQueue.empty()) {
+                        std::cout << "Received out-of-order frame. Highest is " << frameNum << ", but got: " << type << "\n";
+                        break;
+                    }
+                    std::tie(frameNum, timestamp) = testQueue.front();
+                    testQueue.pop();
+                    droppedFrames++;
+                }
+                if (type == "video_" + std::to_string(frameNum)) {
+                    auto latency = std::chrono::duration_cast<std::chrono::milliseconds>(now - timestamp).count();
+                    totalTime += (double) latency;
+                    frameCount++;
+                    std::cout << "Received test frame #" << frameNum << " with latency: " << latency << " ms\n";
+                } else {
+                    std::cout << "Received out-of-order frame. Expected: video_" << frameNum << ", but got: " << type << "\n";
+                }
+            } else {
+                std::cout << "Received video frame with no matching test entry. Type: " << type << "\n";
+            }
+
+            // Every 10 frames, print summary stats
+            if (frameCount > 0 && frameCount + droppedFrames % 10 == 0) {
+                std::cout << "=== Test Summary after " << frameCount << " frames ===\n";                   
+                std::cout << "Total latency sum: " << totalTime << " ms\n";
+                std::cout << "Dropped frames: " << droppedFrames << "\n";
+            }
+            return;
+        } 
+
         if (!data.empty())
         {
-            if (IS_TESTING)
-            {
-                std::cout << "Received " << headers.get_str("type") << "\n";
-                auto now = std::chrono::steady_clock::now();
-                if (!testQueue.empty()) {
-                    auto [frameNum, timestamp] = testQueue.front();
-                    testQueue.pop();
-                    const auto expectedFrameNum = type.size() > 6 ? std::stoi(type.substr(6)) : 0;
-                    while (frameNum < expectedFrameNum) {
-                        if (testQueue.empty()) {
-                            std::cout << "Received out-of-order frame. Highest is " << frameNum << ", but got: " << type << "\n";
-                            break;
-                        }
-                        std::tie(frameNum, timestamp) = testQueue.front();
-                        testQueue.pop();
-                        droppedFrames++;
-                    }
-                    if (type == "video_" + std::to_string(frameNum)) {
-                        auto latency = std::chrono::duration_cast<std::chrono::milliseconds>(now - timestamp).count();
-                        totalTime += (double) latency;
-                        frameCount++;
-                        std::cout << "Received test frame #" << frameNum << " with latency: " << latency << " ms\n";
-                    } else {
-                        std::cout << "Received out-of-order frame. Expected: video_" << frameNum << ", but got: " << type << "\n";
-                    }
-                } else {
-                    std::cout << "Received video frame with no matching test entry. Type: " << type << "\n";
-                }
-
-                // Every 10 frames, print summary stats
-                if (frameCount > 0 && frameCount + droppedFrames % 10 == 0) {
-                    std::cout << "=== Test Summary after " << frameCount << " frames ===\n";                   
-                    std::cout << "Total latency sum: " << totalTime << " ms\n";
-                    std::cout << "Dropped frames: " << droppedFrames << "\n";
-                }
-                return;
-            } 
 
             std::string s(data.begin(), data.end());
             corelink::utils::json decoder(s);
