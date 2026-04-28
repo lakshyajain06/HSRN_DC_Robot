@@ -137,29 +137,8 @@ void CorelinkInterface::createReceiver()
             std::string s(data.begin(), data.end());
             corelink::utils::json decoder(s);
             std::string type = decoder.get_str("controlType");
-            
-            if (type == "nav")
-            {
-                rosController->publishNavData(decoder.get_double("x"), decoder.get_double("y"));
-            }
-            else if (type == "motor")
-            {
-                
-                std::cout << "motor id: : " << decoder.get_int("id") << "\n";
-                std::cout << "motor id: : " << decoder.get_int("pos") << "\n";
-		if (decoder.get_int("pos") !=0)
-		{
-                    rosController->publishMotorData(decoder.get_int("id"), decoder.get_int("pos"));
-		}
-		else if (decoder.get_double("pos") != 0)
-		{
-                    rosController->publishMotorData(decoder.get_int("id"), decoder.get_double("pos"));
-		}
-		else {
-                    rosController->publishMotorData(decoder.get_int("id"), 0);
-		}
-            } 
-            else if (IS_TESTING && type.starts_with("video_"))
+
+            if (IS_TESTING && headers.get_str("type").startsWith("video_"))
             {
                 std::cout << "Received video frame with type: " << type << "\n";
                 auto now = std::chrono::steady_clock::now();
@@ -194,6 +173,28 @@ void CorelinkInterface::createReceiver()
                     std::cout << "Total latency sum: " << totalTime << " ms\n";
                     std::cout << "Dropped frames: " << droppedFrames << "\n";
                 }
+            } 
+            
+            if (type == "nav")
+            {
+                rosController->publishNavData(decoder.get_double("x"), decoder.get_double("y"));
+            }
+            else if (type == "motor")
+            {
+                
+                std::cout << "motor id: : " << decoder.get_int("id") << "\n";
+                std::cout << "motor id: : " << decoder.get_int("pos") << "\n";
+		if (decoder.get_int("pos") !=0)
+		{
+                    rosController->publishMotorData(decoder.get_int("id"), decoder.get_int("pos"));
+		}
+		else if (decoder.get_double("pos") != 0)
+		{
+                    rosController->publishMotorData(decoder.get_int("id"), decoder.get_double("pos"));
+		}
+		else {
+                    rosController->publishMotorData(decoder.get_int("id"), 0);
+		}
             } 
             else
             {
