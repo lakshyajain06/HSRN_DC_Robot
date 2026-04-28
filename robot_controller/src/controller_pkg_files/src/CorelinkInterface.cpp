@@ -453,8 +453,8 @@ void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
         
         if (IS_TESTING) {
             
-            // headers.append("type", std::string("video_" + frameCount));
-            headers.append("type", std::string("video"));
+            headers.append("type", std::string("video_" + frameCount));
+            // headers.append("type", std::string("video"));
             // testStack.push(std::make_tuple(frameCount, std::chrono::steady_clock::now()));
         } else {
             headers.append("type", std::string("video"));
