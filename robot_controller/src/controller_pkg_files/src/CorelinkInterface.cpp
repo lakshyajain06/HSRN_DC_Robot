@@ -144,7 +144,7 @@ void CorelinkInterface::createReceiver()
                 while (frameNum < expectedFrameNum ) {
                     if (testQueue.empty()) {
                         // std::cout << "Received out-of-order frame. Highest is " << frameNum << ", but got: " << name << "\n";
-                        std::cout << frameNum << ", " << size << ", N" <<  << " ms\n"
+                        std::cout << frameNum << ", " << size << ", N\n";
                         break;
                     }
                     std::tie(frameNum, size, timestamp) = testQueue.front();
@@ -162,6 +162,7 @@ void CorelinkInterface::createReceiver()
             } else {
                 std::cout << "Received video frame with no matching test entry. Type: " << name << "\n";
             }
+            return;
         } 
 
         if (!data.empty())
