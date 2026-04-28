@@ -646,7 +646,8 @@ const useCorelink = ({
       videoStreamListRef.current &&
       videoStreamListRef.current.length === 0 &&
       audioStreamListRef.current &&
-      audioStreamListRef.current.length === 0
+      audioStreamListRef.current.length === 0 &&
+      sendToTestingRef.current
     ) {
       console.log("Starting initCorelinkData...");
       startedInit.current = true;

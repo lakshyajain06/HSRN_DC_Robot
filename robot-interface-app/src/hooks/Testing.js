@@ -4,10 +4,8 @@ import { IS_TESTING } from "../constants/corelink_const";
 import { useMeeting } from "../contexts/MeetingContext";
 
 const useTesting = () => {
-  const [webCount, setWebCount] = useState(0);
   const [testingSenderID, setTestingSenderID] = useState(null);
-
-  const webCountRef = useRef(0);
+  const sent = useRef(Array(130).fill(0));
 
   function str2ab(str) {
     const buf = new window.ArrayBuffer(str.length); // 2 bytes for each char
@@ -19,7 +17,7 @@ const useTesting = () => {
   }
 
   const sendToTesting = useCallback(
-    (buffer, count = -1) => {
+    async (buffer, count = -1) => {
       if (!IS_TESTING) return;
       if (!buffer) return;
       if (!testingSenderID) {
@@ -30,23 +28,13 @@ const useTesting = () => {
       }
       let data = str2ab(JSON.stringify({ ack: 1 }));
 
-      if (count === -1) {
-        const currentCount = webCountRef.current;
-        corelink.send(testingSenderID, data, {
-          type: "video_" + currentCount,
-        });
-        setWebCount((prev) => {
-          const next = prev + 1;
-          webCountRef.current = next;
-          return next;
-        });
-        console.log("[TESTING] Sent video_" + currentCount);
-      } else {
+      if (!sent.current[count]) {
         corelink.send(testingSenderID, data, { type: "video_" + count });
-        console.log("[TESTING] Sent video_" + count);
+        sent.current[count] = 1;
       }
+      console.log("[TESTING] Sent video_" + count);
     },
-    [testingSenderID, webCount, setWebCount],
+    [testingSenderID],
   );
 
   return { sendToTesting, setTestingSenderID };

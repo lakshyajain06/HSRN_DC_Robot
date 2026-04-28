@@ -135,18 +135,19 @@ void CorelinkInterface::createReceiver()
         if (IS_TESTING)
         {
             std::string name = headers.get_str("type");
-            std::cout << "Received " << name << "\n";
+            // std::cout << "Received " << name << "\n";
             auto now = std::chrono::steady_clock::now();
             if (!testQueue.empty()) {
-                auto [frameNum, timestamp] = testQueue.front();
+                auto [frameNum, size, timestamp] = testQueue.front();
                 testQueue.pop();
                 const auto expectedFrameNum = name.size() > 6 ? std::stoi(name.substr(6)) : 0;
                 while (frameNum < expectedFrameNum ) {
                     if (testQueue.empty()) {
-                        std::cout << "Received out-of-order frame. Highest is " << frameNum << ", but got: " << name << "\n";
+                        // std::cout << "Received out-of-order frame. Highest is " << frameNum << ", but got: " << name << "\n";
+                        std::cout << frameNum << ", " << size << ", N" <<  << " ms\n"
                         break;
                     }
-                    std::tie(frameNum, timestamp) = testQueue.front();
+                    std::tie(frameNum, size, timestamp) = testQueue.front();
                     testQueue.pop();
                     droppedFrames++;
                 }
@@ -154,21 +155,13 @@ void CorelinkInterface::createReceiver()
                     auto latency = std::chrono::duration_cast<std::chrono::milliseconds>(now - timestamp).count();
                     totalTime += (double) latency;
                     frameCount++;
-                    std::cout << "Received test frame #" << frameNum << " with latency: " << latency << " ms\n";
+                    std::cout << frameNum << ", " << size << ", " << latency << " ms\n";
                 } else {
                     std::cout << "Received out-of-order frame. Expected: video_" << frameNum << ", but got: " << name << "\n";
                 }
             } else {
                 std::cout << "Received video frame with no matching test entry. Type: " << name << "\n";
             }
-
-            // Every 10 frames, print summary stats
-            if (frameCount > 0 && frameCount + droppedFrames % 10 == 0) {
-                std::cout << "=== Test Summary after " << frameCount << " frames ===\n";                   
-                std::cout << "Total latency sum: " << totalTime << " ms\n";
-                std::cout << "Dropped frames: " << droppedFrames << "\n";
-            }
-            return;
         } 
 
         if (!data.empty())
@@ -458,17 +451,17 @@ void CorelinkInterface::sendVideoFrame(const cv::Mat& frame)
             
             headers.append("type", "video_" + std::to_string(frameCount));
             // headers.append("type", std::string("video"));
-            testQueue.push(std::make_tuple(frameCount, std::chrono::steady_clock::now()));
+            testQueue.push(std::make_tuple(frameCount, data.size(), std::chrono::steady_clock::now()));
         } else {
             headers.append("type", std::string("video"));
         }
         
         
         if (IS_TESTING) {
-            if (frameCount <= 100) {
-                std::cout << " Video Stream: Frame #" << frameCount 
-                      << " sent to frontend - Size: " << data.size() 
-                      << " bytes, Channel: " << videoSenderChannelId << std::endl;
+            if (frameCount <= 120) {
+                // std::cout << " Video Stream: Frame #" << frameCount 
+                //       << " sent to frontend - Size: " << data.size() 
+                //       << " bytes, Channel: " << videoSenderChannelId << std::endl;
                 client.send_data(
                     videoSenderChannelId,
                     std::move(data),
