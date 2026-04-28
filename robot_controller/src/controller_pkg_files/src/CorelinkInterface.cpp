@@ -129,8 +129,8 @@ void CorelinkInterface::createReceiver()
                              data)
     {
         
-        // std::cout << "Received some data from data channel: " << host_id << " corresponding to Corelink Stream ID: "
-        //           << stream_id << '\n';
+        std::cout << "Received some data from data channel: " << host_id << " corresponding to Corelink Stream ID: "
+                  << stream_id << '\n';
 
         if (!data.empty())
         {
