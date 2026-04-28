@@ -105,11 +105,7 @@ void CorelinkInterface::createReceiver()
     request->alert = true;
     request->echo = true;
     request->workspace = workspace;
-    if (IS_TESTING) {
-        request->stream_type = "['" + streamType + "', '" + testingType + "']\n";
-    } else {
-        request->stream_type = "['" + streamType + "']\n";
-    }
+    request->stream_type = "['" + streamType + "']\n";
 //request-->
     request->on_init = [](corelink::core::network::channel_id_type /*host_id*/)
     {
