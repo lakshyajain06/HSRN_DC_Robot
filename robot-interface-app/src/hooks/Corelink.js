@@ -23,8 +23,8 @@ const useCorelink = ({
   audioNode,
   canvasListRef,
   contextListRef,
-  statusListRef,
   isStreaming,
+  setStatusList,
 }) => {
   corelink.setDebug(true);
 
@@ -219,6 +219,11 @@ const useCorelink = ({
                 setAudioStreamList((prev) => {
                   console.log("Added initial audio stream:", newStream);
                   return [...prev, newStream];
+                });
+                setStatusList((prev) => {
+                  const newList = [...prev];
+                  newList[audioStreamList.length] = "Muted";
+                  return newList;
                 });
               } else if (isRobotControlType) {
                 console.log(
@@ -558,13 +563,11 @@ const useCorelink = ({
               );
               return;
             }
-            const statusRef = statusListRef.current[index];
-            if (statusRef) {
-              statusRef.textContent =
-                data.byteLength === 0 ? "Muted" : "Unmuted";
-            } else {
-              console.log("[DATA] Status ref not available at index:", index);
-            }
+            setStatusList((prev) => {
+              const newList = [...prev];
+              newList[index] = data.byteLength === 0 ? "Muted" : "Unmuted";
+              return newList;
+            });
           }
 
           // Try to decode all data to see what we're getting
@@ -650,6 +653,7 @@ const useCorelink = ({
     startedInit,
     audioNode,
     setNameCanvasB,
+    setStatusList,
   ]);
 
   function arrayBufferToBase64(buffer) {

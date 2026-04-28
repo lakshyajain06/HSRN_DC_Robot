@@ -3,23 +3,17 @@ import CreateMeetingModal from "../components/modals/CreateMeetingModal";
 import JoinMeetingModal from "../components/modals/JoinMeetingModal";
 import Typography from "@mui/material/Typography";
 import { useNavigate } from "react-router-dom";
-import {
-  Button,
-  Box,
-  Card,
-  CardContent,
-  Stack,
-  Chip,
-  CircularProgress,
-} from "@mui/material";
+import { Button, Box, Card, CardContent, Stack, Chip } from "@mui/material";
 import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
 import GroupAddIcon from "@mui/icons-material/GroupAdd";
 import PeopleIcon from "@mui/icons-material/People";
 import corelink from "../corelink.lib"; // added import
 import { clearCorelinkCredentials } from "../utils/corelinkUtils";
 import { MEETING_WORKSPACES, VIDEO_TYPE } from "../constants/corelink_const";
+import { Refresh, Sync, Update } from "@mui/icons-material";
 
 export default function LandingPage({ connection, updateConnection }) {
+  const STATUS_POLL_INTERVAL_MS = 10000; // 10 seconds
   const navigate = useNavigate();
   const [activeWorkspaces, setActiveWorkspaces] = useState([]);
   const [inactiveWorkspaces, setInactiveWorkspaces] = useState([]);
@@ -60,6 +54,7 @@ export default function LandingPage({ connection, updateConnection }) {
       console.error("Error checking meeting sessions:", err);
       setInactiveWorkspaces([...MEETING_WORKSPACES]);
     } finally {
+      await new Promise((resolve) => setTimeout(resolve, 200));
       setLoading(false);
     }
   }, []);
@@ -71,9 +66,15 @@ export default function LandingPage({ connection, updateConnection }) {
   }, [connection.smSenderID, navigate]);
 
   useEffect(() => {
-    if (connection.smSenderID) {
+    if (!connection.smSenderID) return;
+
+    checkMeetingSessions();
+
+    const intervalId = setInterval(() => {
       checkMeetingSessions();
-    }
+    }, STATUS_POLL_INTERVAL_MS);
+
+    return () => clearInterval(intervalId);
   }, [connection.smSenderID, checkMeetingSessions]);
 
   const handleSignOut = async () => {
@@ -147,39 +148,46 @@ export default function LandingPage({ connection, updateConnection }) {
       </Box>
 
       {/* Active meetings summary */}
-      {loading ? (
-        <Box display="flex" alignItems="center" gap={1} mb={3}>
-          <CircularProgress size={20} />
-          <Typography variant="subtitle1">
-            Checking active meetings...
-          </Typography>
-        </Box>
-      ) : (
-        <>
-          {activeWorkspaces && activeWorkspaces.length > 0 ? (
-            <Box sx={{ mb: 3 }}>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                Active meetings:
-              </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap">
-                {activeWorkspaces.map((ws) => (
-                  <Chip
-                    key={ws}
-                    icon={<PeopleIcon />}
-                    label={`${ws} (${userCounts[ws] || 0} user${userCounts[ws] !== 1 ? "s" : ""})`}
-                    color="success"
-                    variant="outlined"
-                  />
-                ))}
-              </Stack>
-            </Box>
+      <Box position="relative" alignItems="flex-start" mb={4}>
+        <Box position="absolute" left="-32px" mr={2}>
+          {loading ? (
+            <Update size={20} color="action" />
           ) : (
-            <Typography variant="subtitle1" sx={{ mb: 3, fontWeight: 600 }}>
-              There are no active meetings at this time. Create a meeting below.
-            </Typography>
+            <Refresh
+              size={20}
+              onClick={checkMeetingSessions}
+              sx={{ "&:hover": { cursor: "pointer" } }}
+            />
           )}
-        </>
-      )}
+        </Box>
+        {
+          <>
+            {activeWorkspaces && activeWorkspaces.length > 0 ? (
+              <Box>
+                <Typography variant="body2" color="text.secondary">
+                  Active meetings:
+                </Typography>
+                <Stack direction="row" spacing={1} flexWrap="wrap">
+                  {activeWorkspaces.map((ws) => (
+                    <Chip
+                      key={ws}
+                      icon={<PeopleIcon />}
+                      label={`${ws} (${userCounts[ws] || 0} user${userCounts[ws] !== 1 ? "s" : ""})`}
+                      color="success"
+                      variant="outlined"
+                    />
+                  ))}
+                </Stack>
+              </Box>
+            ) : (
+              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                There are no active meetings at this time. Create a meeting
+                below.
+              </Typography>
+            )}
+          </>
+        }
+      </Box>
       <Stack direction={{ xs: "column", md: "row" }} spacing={3}>
         {/* Create Meeting Room */}
         <Card sx={{ flex: 1, p: 2, boxShadow: 3, borderRadius: 3 }}>
@@ -201,6 +209,7 @@ export default function LandingPage({ connection, updateConnection }) {
               updateConnection={updateConnection}
               availableWorkspaces={inactiveWorkspaces}
               loading={loading}
+              checkMeetingSessions={checkMeetingSessions}
             />
           </CardContent>
         </Card>
@@ -223,6 +232,7 @@ export default function LandingPage({ connection, updateConnection }) {
               activeWorkspaces={activeWorkspaces}
               userCounts={userCounts}
               loading={loading}
+              checkMeetingSessions={checkMeetingSessions}
             />
           </CardContent>
         </Card>

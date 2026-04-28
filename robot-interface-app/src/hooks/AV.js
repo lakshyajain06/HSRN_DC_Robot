@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import Grid from "@mui/material/Grid";
-
+import { Mic, MicOff } from "@mui/icons-material";
 import useCorelink from "../hooks/Corelink";
 import useCanvas from "../hooks/Canvas";
 import { useMeeting } from "../contexts/MeetingContext";
@@ -21,6 +21,7 @@ const useAV = (user, workspace, showSnackbar) => {
   // States
   const [isAudioOn, setIsAudioOn] = useState(false);
   const [isVideoOn, setIsVideoOn] = useState(false);
+  const [statusList, setStatusList] = useState([]);
 
   // Refs
   const videoRef = useRef(null);
@@ -32,7 +33,6 @@ const useAV = (user, workspace, showSnackbar) => {
   const audioStreamRef = useRef(null);
   const canvasListRef = useRef([]);
   const contextListRef = useRef([]);
-  const statusListRef = useRef([]);
 
   const isStreaming = useRef(false);
 
@@ -46,8 +46,8 @@ const useAV = (user, workspace, showSnackbar) => {
       audioNode,
       canvasListRef,
       contextListRef,
-      statusListRef,
       isStreaming,
+      setStatusList,
     });
 
   // Variables
@@ -248,15 +248,22 @@ const useAV = (user, workspace, showSnackbar) => {
               muted
             ></canvas>
             <br></br>
-            {`${user} (`}{" "}
-            <i
-              ref={(el) => {
-                statusListRef.current[i] = el;
+            <div
+              style={{
+                color: "var(--text-bright)",
+                display: "flex",
+                alignItems: "center",
+                gap: "4px",
+                paddingTop: "2px",
               }}
             >
-              Muted
-            </i>{" "}
-            {`)`}
+              {statusList[i] == "Muted" ? (
+                <MicOff color="error" fontSize="small" />
+              ) : (
+                <Mic color="success" fontSize="small" />
+              )}
+              {`${user}`}
+            </div>
           </div>
         </Grid>
       );

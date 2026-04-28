@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Joystick } from "react-joystick-component";
 import Grid from "@mui/material/Grid";
 import Box from "@mui/material/Box";
@@ -12,6 +12,8 @@ import IconButton from "@mui/material/IconButton";
 import Slider from "@mui/material/Slider";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
+import { ToggleButton } from "@mui/material";
+import { Build } from "@mui/icons-material";
 
 import useSnackbar from "../hooks/Snackbar";
 import useAV from "../hooks/AV";
@@ -52,6 +54,7 @@ function ControllerPageContent({ connection, updateConnection }) {
   console.log(connection);
   const navigate = useNavigate();
 
+  const [showMotors, setShowMotors] = useState(false);
   const { setInMeeting, videoStreamList } = useMeeting();
 
   // Hooks
@@ -161,7 +164,7 @@ function ControllerPageContent({ connection, updateConnection }) {
       >
         Workspace Name{" : "}
         {workspace}
-        <Box id="controls" sx={{ display: "flex" }}>
+        <Box id="controls" sx={{ display: "flex", gap: 2 }}>
           {/* <div id='dock' className='button'>Dock</div>
         <div id='undock' className='button'>Restart</div> */}
           <Button
@@ -175,6 +178,27 @@ function ControllerPageContent({ connection, updateConnection }) {
           >
             Mirror Video
           </Button>
+          <ToggleButton
+            value="motors"
+            selected={!showMotors}
+            onChange={() => setShowMotors(!showMotors)}
+            sx={{
+              backgroundColor: "var(--tertiary-color)",
+              "&:hover": {
+                backgroundColor: "var(--tertiary-color)",
+                filter: "brightness(0.9)",
+              },
+              color: "white",
+              "&.Mui-selected": {
+                color: "white",
+                "&:hover": {
+                  filter: "brightness(0.9)",
+                },
+              },
+            }}
+          >
+            <Build size="small" />
+          </ToggleButton>
         </Box>
       </Box>
 
@@ -236,7 +260,7 @@ function ControllerPageContent({ connection, updateConnection }) {
         </Grid>
       </div>
 
-      <div>
+      <div hidden={!showMotors}>
         <Box
           sx={{
             position: "fixed",
