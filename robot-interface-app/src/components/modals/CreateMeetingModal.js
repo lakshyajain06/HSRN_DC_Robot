@@ -33,9 +33,13 @@ export default function CreateMeetingModal({
   updateConnection,
   availableWorkspaces = [],
   loading = false,
+  checkMeetingSessions = () => {},
 }) {
   const [open, setOpen] = React.useState(false);
-  const handleOpen = () => setOpen(true);
+  const handleOpen = () => {
+    checkMeetingSessions();
+    setOpen(true);
+  };
   const handleClose = () => setOpen(false);
   const navigate = useNavigate();
   const workspaces =
