@@ -106,7 +106,7 @@ void CorelinkInterface::createReceiver()
     request->echo = true;
     request->workspace = workspace;
     if (IS_TESTING) {
-        request->stream_type = "['" + streamType + ", " + testingType + "']\n";
+        request->stream_type = "['" + streamType + "', '" + testingType + "']\n";
     } else {
         request->stream_type = "['" + streamType + "']\n";
     }
