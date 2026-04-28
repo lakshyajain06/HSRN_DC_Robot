@@ -5,7 +5,7 @@ import { useMeeting } from "../contexts/MeetingContext";
 
 const useTesting = () => {
   const [webCount, setWebCount] = useState(0);
-  const { videoSenderID, isStreaming } = useMeeting();
+  const { controlSenderID, isStreaming } = useMeeting();
 
   const [sendToTesting, setSendToTesting] = useState((buffer, count = 0) => {});
 
@@ -14,15 +14,15 @@ const useTesting = () => {
       const activeFunction = (buffer, count = 0) => {
         if (!buffer) return;
         if (!count) {
-          corelink.send(videoSenderID, buffer, { type: "video_" + webCount });
+          corelink.send(controlSenderID, buffer, { type: "video_" + webCount });
           setWebCount(count + 1);
         } else {
-          corelink.send(videoSenderID, buffer, { type: "video_" + count });
+          corelink.send(controlSenderID, buffer, { type: "video_" + count });
         }
       };
       setSendToTesting(activeFunction);
     }
-  }, [videoSenderID, isStreaming]);
+  }, [controlSenderID, isStreaming]);
 
   return { sendToTesting };
 };

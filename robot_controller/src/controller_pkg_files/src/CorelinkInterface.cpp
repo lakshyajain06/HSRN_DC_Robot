@@ -161,6 +161,7 @@ void CorelinkInterface::createReceiver()
             } 
             else if (IS_TESTING && type.starts_with("video_"))
             {
+                std::cout << "Received video frame with type: " << type << "\n";
                 auto now = std::chrono::steady_clock::now();
                 if (!testStack.empty()) {
                     auto [frameNum, timestamp] = testStack.top();
