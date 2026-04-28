@@ -257,10 +257,10 @@ const useAV = (user, workspace, showSnackbar) => {
                 paddingTop: "2px",
               }}
             >
-              {statusList[i] == "Muted" ? (
-                <MicOff color="error" fontSize="small" />
-              ) : (
+              {statusList[i] == "Unmuted" ? (
                 <Mic color="success" fontSize="small" />
+              ) : (
+                <MicOff color="error" fontSize="small" />
               )}
               {`${user}`}
             </div>
